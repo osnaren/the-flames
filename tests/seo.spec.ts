@@ -17,7 +17,7 @@ test('the calculator form renders in the first HTML without JavaScript', async (
 
 test('the homepage guide and contextual links are readable without JavaScript', async ({ page }) => {
   await page.goto('/');
-  await expect(page).toHaveTitle('FLAMES Calculator: Free FLAMES Game & Love Test Online');
+  await expect(page).toHaveTitle('FLAMES Calculator — Play the FLAMES Game With Two Names');
   await expect(
     page.getByRole('heading', { name: 'FLAMES calculator: play the FLAMES game online', exact: true })
   ).toBeVisible();

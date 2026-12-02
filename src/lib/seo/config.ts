@@ -53,9 +53,9 @@ export const socialLinks = {
  */
 export const pagesSEO = {
   home: {
-    title: 'FLAMES Calculator: Free FLAMES Game & Love Test Online',
+    title: 'FLAMES Calculator — Play the FLAMES Game With Two Names',
     description:
-      'Calculate FLAMES with two names. Watch the letters cancel and see if you are Friends, Love, Affection, Marriage, Enemies or Siblings. Free, no sign-up.',
+      'Play the classic FLAMES game online. Enter two names, watch the matching letters cross out, and reveal your result. Free to play with no sign-up.',
     keywords: [
       'FLAMES',
       'FLAMES game',
