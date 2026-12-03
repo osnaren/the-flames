@@ -92,7 +92,7 @@ function UnifiedBackground() {
     <div
       aria-hidden="true"
       data-background={particlesEnabled ? 'particles' : 'ambient'}
-      className="bg-background pointer-events-none fixed inset-0 z-0 overflow-hidden"
+      className="bg-background pointer-events-none fixed inset-0 z-0 overflow-hidden [contain:strict]"
     >
       <BackgroundEffects
         variant={variant}

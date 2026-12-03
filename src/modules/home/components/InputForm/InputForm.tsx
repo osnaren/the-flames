@@ -77,12 +77,12 @@ function InputFormComponent({
   // Input handlers
   const handleName1Change = useCallback((e: React.ChangeEvent<HTMLInputElement>) => {
     setName1(e.target.value);
-    setErrors((prev) => ({ ...prev, name1: undefined, general: undefined }));
+    setErrors((prev) => (prev.name1 || prev.general ? { ...prev, name1: undefined, general: undefined } : prev));
   }, []);
 
   const handleName2Change = useCallback((e: React.ChangeEvent<HTMLInputElement>) => {
     setName2(e.target.value);
-    setErrors((prev) => ({ ...prev, name2: undefined, general: undefined }));
+    setErrors((prev) => (prev.name2 || prev.general ? { ...prev, name2: undefined, general: undefined } : prev));
   }, []);
 
   const handleBlur = useCallback(
@@ -109,24 +109,13 @@ function InputFormComponent({
       e.preventDefault();
       if (isBusy) return;
 
-      const name1Result = validateName(name1);
-      const name2Result = validateName(name2);
-      const combinedResult = validateFlamesInput(name1, name2);
-
-      const validationErrors: FormErrors = {
-        name1: name1Result.isValid ? undefined : name1Result.errors,
-        name2: name2Result.isValid ? undefined : name2Result.errors,
-        general: combinedResult.errors.general,
-      };
-
-      setErrors(validationErrors);
-
-      if (name1Result.isValid && name2Result.isValid && combinedResult.isValid) {
-        startSubmitTransition(() => {
-          void formSubmit();
-          onSubmit(name1, name2);
-        });
-      }
+      startSubmitTransition(() => {
+        const validation = validateFlamesInput(name1, name2);
+        setErrors(validation.errors);
+        if (!validation.isValid) return;
+        void formSubmit();
+        onSubmit(name1, name2);
+      });
     },
     [onSubmit, isBusy, name1, name2, formSubmit, startSubmitTransition]
   );
@@ -187,7 +176,7 @@ function InputFormComponent({
           }
         />
 
-        <form onSubmit={handleSubmit} className="relative space-y-6">
+        <form onSubmit={handleSubmit} className="relative touch-manipulation space-y-6">
           {/* Header */}
           <div className="mb-6 text-center">
             <div className="relative mx-auto mb-3 h-12 w-12">
