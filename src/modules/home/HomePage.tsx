@@ -2,6 +2,7 @@
 
 import { useAnimationPreferences } from '@/hooks/useAnimationPreferences';
 import { useSoundSystem } from '@/hooks/useSoundSystem';
+import { trackAnalyticsEvent } from '@/lib/analytics';
 import { useBackgroundStore } from '@/store/useBackgroundStore';
 import { AnimatePresence, motion } from 'framer-motion';
 import dynamic from 'next/dynamic';
@@ -170,6 +171,7 @@ function HomePage() {
   // Handle processor completion - moves to result stage
   const handleProcessorComplete = useCallback(
     (skipAnimation = false) => {
+      if (skipAnimation) trackAnalyticsEvent('game_animation_skip', { game_mode: 'calculator' });
       setSkipHero(skipAnimation);
       onFlamesAnimationComplete();
     },
@@ -179,6 +181,7 @@ function HomePage() {
   // Handle replay from recent matches
   const handleMatchReplay = useCallback(
     (match: MatchEntry) => {
+      trackAnalyticsEvent('game_replay', { game_mode: 'calculator', replay_method: 'recent_match' });
       // Reset game first if in result stage
       if (stage === 'result') {
         resetGame();
@@ -192,6 +195,11 @@ function HomePage() {
     },
     [stage, resetGame, setName1, setName2]
   );
+
+  const handleResultReplay = useCallback(() => {
+    trackAnalyticsEvent('game_replay', { game_mode: 'calculator', replay_method: 'reset' });
+    resetGame();
+  }, [resetGame]);
 
   return (
     <section
@@ -304,7 +312,7 @@ function HomePage() {
                     name2={name2}
                     skipHero={skipHero}
                     onResultVisible={scrollToResult}
-                    onRetry={resetGame}
+                    onRetry={handleResultReplay}
                     onNavigateToManual={() => window.open('/manual', '_blank')}
                     onNavigateToStats={() => window.open('/charts', '_blank')}
                   />

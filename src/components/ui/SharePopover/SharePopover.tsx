@@ -4,6 +4,7 @@ import { useCallback, useEffect, useRef } from 'react';
 import { createPortal } from 'react-dom';
 import toast from 'react-hot-toast';
 
+import { trackAnalyticsEvent } from '@/lib/analytics';
 import { downloadResultCard, generateShareUrl, shareOnTelegram, shareOnTwitter } from '@/lib/share';
 import Button from '../Button';
 
@@ -96,6 +97,7 @@ export default function SharePopover({
     try {
       toast.loading('Preparing your result card...', { id: 'download' });
       await downloadResultCard(resultCardRef.current);
+      trackAnalyticsEvent('result_download', { game_mode: 'calculator' });
       toast.success('Result card downloaded!', { id: 'download' });
       onClose();
     } catch {
@@ -113,6 +115,7 @@ export default function SharePopover({
     try {
       const url = generateShareUrl(shareData.name1, shareData.name2);
       await navigator.clipboard.writeText(url);
+      trackAnalyticsEvent('share', { game_mode: 'calculator', method: 'clipboard', content_type: 'flames_game' });
       toast.success('Link copied to clipboard!', {
         icon: '🔗',
         duration: 2000,
@@ -125,6 +128,7 @@ export default function SharePopover({
 
   const handleTwitterShare = useCallback(() => {
     shareOnTwitter(shareData);
+    trackAnalyticsEvent('share_target_click', { game_mode: 'calculator', share_target: 'twitter' });
     toast.success('Opening Twitter...', {
       icon: '🐦',
       duration: 2000,
@@ -134,6 +138,7 @@ export default function SharePopover({
 
   const handleTelegramShare = useCallback(() => {
     shareOnTelegram(shareData);
+    trackAnalyticsEvent('share_target_click', { game_mode: 'calculator', share_target: 'telegram' });
     toast.success('Opening Telegram...', {
       icon: '✈️',
       duration: 2000,
@@ -145,6 +150,7 @@ export default function SharePopover({
     const text = `🔥 ${shareData.name1} + ${shareData.name2} = ${shareData.result}! ✨\nCheck out your FLAMES result too! 👇\n${window.location.origin}`;
     const whatsappUrl = `https://wa.me/?text=${encodeURIComponent(text)}`;
     window.open(whatsappUrl, '_blank', 'noopener,noreferrer');
+    trackAnalyticsEvent('share_target_click', { game_mode: 'calculator', share_target: 'whatsapp' });
     toast.success('Opening WhatsApp...', {
       icon: '💬',
       duration: 2000,

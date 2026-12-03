@@ -90,6 +90,7 @@ export default function ClickExperience({
   );
 
   const handleReset = useCallback(async () => {
+    trackAnalyticsEvent('game_replay', { game_mode: 'manual_click', replay_method: 'reset' });
     setCrossedLetters(new Set());
     setFlamesCrossedLetters(new Set());
     hasPlayedResultSound.current = false;

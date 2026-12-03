@@ -8,20 +8,28 @@ const origin = 'https://theflames.app';
 type Consent = 'granted' | 'denied';
 type GameMode = 'calculator' | 'manual_click' | 'manual_canvas';
 type InteractionArea = 'game' | 'result' | 'manual' | 'navigation' | 'other';
+type VitalRating = 'good' | 'needs-improvement' | 'poor';
 type Events = {
   game_start: { game_mode: GameMode };
   game_complete: { game_mode: Exclude<GameMode, 'manual_canvas'> };
+  game_result_view: { game_mode: 'calculator' };
+  game_replay: { game_mode: Exclude<GameMode, 'manual_canvas'>; replay_method: 'reset' | 'recent_match' };
+  game_animation_skip: { game_mode: 'calculator' };
   share: { game_mode: GameMode; method: 'native' | 'clipboard' | 'image'; content_type: 'flames_game' };
+  share_target_click: { game_mode: 'calculator'; share_target: 'whatsapp' | 'telegram' | 'twitter' };
   result_download: { game_mode: GameMode };
-  web_vital: {
-    metric_name: 'INP';
-    metric_rating: 'good' | 'needs-improvement' | 'poor';
-    inp_ms: number;
-    input_delay: number;
-    processing_duration: number;
-    presentation_delay: number;
-    interaction_area: InteractionArea;
-  };
+  web_vital: { metric_rating: VitalRating } & (
+    | {
+        metric_name: 'INP';
+        inp_ms: number;
+        input_delay: number;
+        processing_duration: number;
+        presentation_delay: number;
+        interaction_area: InteractionArea;
+      }
+    | { metric_name: 'LCP'; lcp_ms: number }
+    | { metric_name: 'CLS'; cls_score: number }
+  );
 };
 type Page = { page_location: string; page_title: string; page_referrer: string };
 type AnalyticsWindow = Window & {
@@ -230,8 +238,8 @@ export function syncAnalyticsPage(pathname: string) {
   scheduleTag();
   if (!monitoring) {
     monitoring = true;
-    void import('./analytics-inp')
-      .then(({ monitorInp }) => monitorInp())
+    void import('./analytics-vitals')
+      .then(({ monitorVitals }) => monitorVitals())
       .catch(() => {
         monitoring = false;
       });

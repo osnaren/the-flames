@@ -1,7 +1,14 @@
+import { onCLS, onLCP } from 'web-vitals';
 import { onINP } from 'web-vitals/attribution';
 import { trackAnalyticsEvent } from './analytics';
 
-export function monitorInp() {
+export function monitorVitals() {
+  onLCP(({ value, rating }) => {
+    trackAnalyticsEvent('web_vital', { metric_name: 'LCP', metric_rating: rating, lcp_ms: Math.round(value) });
+  });
+  onCLS(({ value, rating }) => {
+    trackAnalyticsEvent('web_vital', { metric_name: 'CLS', metric_rating: rating, cls_score: value });
+  });
   onINP(
     ({ value, rating, attribution }) => {
       const target = attribution.interactionTarget;

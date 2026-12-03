@@ -74,6 +74,21 @@ function ResultCardContainer({
     return () => clearTimeout(timer);
   }, [cardMounted, isVisible]);
 
+  useEffect(() => {
+    const card = resultCardRef.current;
+    if (!card || !isVisible || !cardRevealed || !cardMounted) return;
+    const observer = new IntersectionObserver(
+      ([entry]) => {
+        if (entry.intersectionRatio < 0.25) return;
+        observer.disconnect();
+        trackAnalyticsEvent('game_result_view', { game_mode: 'calculator' });
+      },
+      { threshold: 0.25 }
+    );
+    observer.observe(card);
+    return () => observer.disconnect();
+  }, [cardMounted, cardRevealed, isVisible]);
+
   const handleHeroExitStart = useCallback(() => setCardRevealed(true), []);
 
   // Handle hero transition completion
