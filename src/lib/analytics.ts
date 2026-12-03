@@ -41,6 +41,8 @@ const pageTitles = new Map([
   ['/terms', 'FLAMES Terms'],
   ['/api-docs', 'FLAMES API Documentation'],
 ]);
+const gameRoutes = new Set(['/', '/share', '/manual']);
+const redactedKeys = new Set(['name1', 'name2', 'result']);
 
 let consentOverride: Consent | undefined;
 let currentPage: Page | undefined;
@@ -71,7 +73,7 @@ const notifySubscribers = () => subscribers.forEach((notify) => notify());
 
 function allowAnalytics(consent: Consent | undefined) {
   const analytics = window as AnalyticsWindow;
-  analytics[disableKey] = consent !== 'granted';
+  analytics[disableKey] = consent !== 'granted' || !isTrackablePage();
   analytics.gtag?.('consent', 'update', { analytics_storage: consent ?? 'denied' });
   if (consent === 'granted') return;
 
@@ -117,6 +119,20 @@ export function setAnalyticsConsent(consent: Consent) {
   notifySubscribers();
 }
 
+function isTrackableUrl(url: URL) {
+  if (!pageTitles.has(url.pathname)) return false;
+  return [...url.searchParams.keys()].every((key) => gameRoutes.has(url.pathname) && redactedKeys.has(key));
+}
+
+function isTrackablePage() {
+  const location = new URL(window.location.href);
+  if (!isTrackableUrl(location)) return false;
+  if (!document.referrer) return true;
+  const referrer = new URL(document.referrer);
+  if (referrer.origin === location.origin) return isTrackableUrl(referrer);
+  return referrer.pathname === '/' && !referrer.search;
+}
+
 function getLandingReferrer() {
   try {
     const referrer = new URL(document.referrer);
@@ -134,7 +150,7 @@ function scheduleTag() {
   if (tagRequested || pendingLoad) return;
   const load = () => {
     pendingLoad = undefined;
-    if (getAnalyticsConsent() !== 'granted') return;
+    if (getAnalyticsConsent() !== 'granted' || !isTrackablePage()) return;
     const script = document.createElement('script');
     script.src = `https://www.googletagmanager.com/gtag/js?id=${measurementId}`;
     script.async = true;
@@ -163,6 +179,14 @@ function scheduleTag() {
 export function syncAnalyticsPage(pathname: string) {
   if (!isAnalyticsHost() || getAnalyticsConsent() !== 'granted') return;
   const analytics = window as AnalyticsWindow;
+  // GA may use browser URL fields for automatic events. Load only on known
+  // routes and allow URL parameters already covered by stream redaction.
+  if (!isTrackablePage()) {
+    analytics[disableKey] = true;
+    currentPage = undefined;
+    return;
+  }
+  analytics[disableKey] = false;
   const title = pageTitles.get(pathname);
   const location = title ? origin + pathname : origin + '/404';
   const newPage = currentPage?.page_location !== location;
@@ -188,21 +212,19 @@ export function syncAnalyticsPage(pathname: string) {
     analytics.gtag('js', new Date());
     analytics.gtag('config', measurementId, {
       ...currentPage,
-      send_page_view: false,
+      send_page_view: true,
       allow_google_signals: false,
       allow_ad_personalization_signals: false,
       cookie_expires: 90 * 24 * 60 * 60,
       cookie_update: false,
     });
-  }
-  if (newPage) {
+  } else if (newPage) {
     // Explicitly update the destination defaults for automatic engagement events.
     analytics.gtag('config', measurementId, {
       ...currentPage,
       send_page_view: false,
       update: true,
     });
-    analytics.gtag('set', currentPage);
     analytics.gtag('event', 'page_view', currentPage);
   }
   scheduleTag();
@@ -217,7 +239,7 @@ export function syncAnalyticsPage(pathname: string) {
 }
 
 export function trackAnalyticsEvent<Name extends keyof Events>(name: Name, fields: Events[Name]) {
-  if (!isAnalyticsHost() || getAnalyticsConsent() !== 'granted') return;
+  if (!isAnalyticsHost() || getAnalyticsConsent() !== 'granted' || !currentPage) return;
   const page = currentPage;
   const send = () => {
     if (getAnalyticsConsent() !== 'granted') return;
