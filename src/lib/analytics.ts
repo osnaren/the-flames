@@ -154,6 +154,22 @@ function getLandingReferrer() {
   return '';
 }
 
+function getDocumentPage(): Page | undefined {
+  // The regular Web Vitals observers measure the document across client-side
+  // navigation. location.href may already point to a different route.
+  const [navigation] = performance.getEntriesByType('navigation');
+  if (!navigation) return;
+  const url = new URL(navigation.name);
+  if (url.origin !== window.location.origin || !isTrackableUrl(url)) return;
+  const title = pageTitles.get(url.pathname);
+  if (!title) return;
+  return {
+    page_location: origin + url.pathname,
+    page_title: title,
+    page_referrer: getLandingReferrer(),
+  };
+}
+
 function scheduleTag() {
   if (tagRequested || pendingLoad) return;
   const load = () => {
@@ -236,24 +252,31 @@ export function syncAnalyticsPage(pathname: string) {
     analytics.gtag('event', 'page_view', currentPage);
   }
   scheduleTag();
-  if (!monitoring) {
+  const documentPage = monitoring ? undefined : getDocumentPage();
+  if (documentPage) {
     monitoring = true;
     void import('./analytics-vitals')
-      .then(({ monitorVitals }) => monitorVitals())
+      .then(({ monitorVitals }) => monitorVitals((fields) => sendAnalyticsEvent('web_vital', fields, documentPage)))
       .catch(() => {
         monitoring = false;
       });
   }
 }
 
-export function trackAnalyticsEvent<Name extends keyof Events>(name: Name, fields: Events[Name]) {
-  if (!isAnalyticsHost() || getAnalyticsConsent() !== 'granted' || !currentPage) return;
+function sendAnalyticsEvent<Name extends keyof Events>(name: Name, fields: Events[Name], page: Page) {
+  if (!currentPage || getAnalyticsConsent() !== 'granted') return;
+  const analytics = window as AnalyticsWindow;
+  if (analytics[disableKey]) return;
+  analytics.gtag?.('event', name, { ...page, ...fields });
+}
+
+export type WebVitalFields = Events['web_vital'];
+
+export function trackAnalyticsEvent<Name extends Exclude<keyof Events, 'web_vital'>>(name: Name, fields: Events[Name]) {
   const page = currentPage;
-  const send = () => {
-    if (getAnalyticsConsent() !== 'granted') return;
-    (window as AnalyticsWindow).gtag?.('event', name, { ...page, ...fields });
-  };
+  if (!isAnalyticsHost() || getAnalyticsConsent() !== 'granted' || !page) return;
+  const send = () => sendAnalyticsEvent(name, fields, page);
   // Keep the tag's synchronous event handling off the interaction's critical path.
-  if (name === 'web_vital' || document.visibilityState === 'hidden') send();
+  if (document.visibilityState === 'hidden') send();
   else window.setTimeout(send, 0);
 }

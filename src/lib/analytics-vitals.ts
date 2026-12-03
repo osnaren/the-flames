@@ -1,20 +1,20 @@
 import { onCLS, onLCP } from 'web-vitals';
 import { onINP } from 'web-vitals/attribution';
-import { trackAnalyticsEvent } from './analytics';
+import type { WebVitalFields } from './analytics';
 
-export function monitorVitals() {
+export function monitorVitals(report: (fields: WebVitalFields) => void) {
   onLCP(({ value, rating }) => {
-    trackAnalyticsEvent('web_vital', { metric_name: 'LCP', metric_rating: rating, lcp_ms: Math.round(value) });
+    report({ metric_name: 'LCP', metric_rating: rating, lcp_ms: Math.round(value) });
   });
   onCLS(({ value, rating }) => {
-    trackAnalyticsEvent('web_vital', { metric_name: 'CLS', metric_rating: rating, cls_score: value });
+    report({ metric_name: 'CLS', metric_rating: rating, cls_score: value });
   });
   onINP(
     ({ value, rating, attribution }) => {
       const target = attribution.interactionTarget;
       const area =
         target === 'game' || target === 'result' || target === 'manual' || target === 'navigation' ? target : 'other';
-      trackAnalyticsEvent('web_vital', {
+      report({
         metric_name: 'INP',
         metric_rating: rating,
         inp_ms: Math.round(value),
