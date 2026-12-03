@@ -186,8 +186,8 @@ export function syncAnalyticsPage(pathname: string) {
       ad_personalization: 'denied',
     });
     analytics.gtag('js', new Date());
-    analytics.gtag('set', currentPage);
     analytics.gtag('config', measurementId, {
+      ...currentPage,
       send_page_view: false,
       allow_google_signals: false,
       allow_ad_personalization_signals: false,
@@ -196,6 +196,12 @@ export function syncAnalyticsPage(pathname: string) {
     });
   }
   if (newPage) {
+    // Explicitly update the destination defaults for automatic engagement events.
+    analytics.gtag('config', measurementId, {
+      ...currentPage,
+      send_page_view: false,
+      update: true,
+    });
     analytics.gtag('set', currentPage);
     analytics.gtag('event', 'page_view', currentPage);
   }

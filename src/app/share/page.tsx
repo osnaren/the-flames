@@ -31,6 +31,8 @@ export async function generateMetadata({ searchParams }: PageProps): Promise<Met
   const searchMetadata: Metadata = {
     robots: { index: false, follow: true },
     alternates: { canonical: `${siteConfig.url}/` },
+    // Keep names in the social preview only. Browser titles can be read by analytics.
+    title: 'Shared FLAMES Game',
   };
   const params = await searchParams;
   const first = nameSchema.safeParse(typeof params.name1 === 'string' ? params.name1.trim() : undefined);
