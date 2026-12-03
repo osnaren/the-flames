@@ -1,3 +1,4 @@
+import { trackAnalyticsEvent } from '@/lib/analytics';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import toast from 'react-hot-toast';
 import { generateCanvasImage, generateClickResultImage, saveImage, shareImage } from '../image.utils';
@@ -71,6 +72,7 @@ export function useManualMode() {
         toast.error('Names cannot be the same');
         return;
       }
+      trackAnalyticsEvent('game_start', { game_mode: experienceMode === 'canvas' ? 'manual_canvas' : 'manual_click' });
 
       setState((prev) => ({
         ...prev,
@@ -240,7 +242,12 @@ export function useManualMode() {
         const resultToShare = result || 'In Progress';
         imageDataUrl = await generateClickResultImage(name1, name2, resultToShare as FlamesResult);
       }
-      await shareImage(imageDataUrl, name1, name2);
+      const method = await shareImage(imageDataUrl, name1, name2);
+      trackAnalyticsEvent('share', {
+        game_mode: experienceMode === 'canvas' ? 'manual_canvas' : 'manual_click',
+        method,
+        content_type: 'flames_game',
+      });
       toast.success('Result shared successfully!');
     } catch (error) {
       // Provide more specific error messages
@@ -293,6 +300,9 @@ export function useManualMode() {
         imageDataUrl = await generateClickResultImage(name1, name2, resultToSave as FlamesResult);
       }
       saveImage(imageDataUrl, filename);
+      trackAnalyticsEvent('result_download', {
+        game_mode: experienceMode === 'canvas' ? 'manual_canvas' : 'manual_click',
+      });
       toast.success('Image saved successfully!');
     } catch (error) {
       // Provide more specific error messages

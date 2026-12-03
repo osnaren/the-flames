@@ -35,6 +35,7 @@ function prepareResult(result: NonNullFlamesResult) {
 // Fetch the game chunks once the player shows intent (focus or tap on the form),
 // so pressing "Reveal" never waits on the network or a cold parse.
 let gameChunksRequested = false;
+let gamePrefetchScheduled = false;
 function prefetchGameChunks() {
   if (gameChunksRequested) return;
   gameChunksRequested = true;
@@ -42,6 +43,20 @@ function prefetchGameChunks() {
     gameChunksRequested = false;
   });
   void loadResult().catch(() => {});
+}
+
+function scheduleGamePrefetch() {
+  if (gameChunksRequested || gamePrefetchScheduled) return;
+  gamePrefetchScheduled = true;
+  const prefetch = () => {
+    gamePrefetchScheduled = false;
+    prefetchGameChunks();
+  };
+  if (typeof window.requestIdleCallback === 'function') {
+    window.requestIdleCallback(prefetch);
+  } else {
+    setTimeout(prefetch, 150);
+  }
 }
 
 // Lightweight loading placeholders
@@ -142,12 +157,12 @@ function HomePage() {
 
   // Handle form submission
   const onSubmitForm = useCallback(
-    (e: React.FormEvent) => {
+    (firstName: string, secondName: string) => {
       // Keep the guide and title still throughout delayed game transitions.
       if (workspaceRef.current) setWorkspaceHeight(workspaceRef.current.getBoundingClientRect().height);
       prefetchGameChunks();
       setHasPlayed(true);
-      handleSubmit(e);
+      handleSubmit(firstName, secondName);
     },
     [handleSubmit]
   );
@@ -183,8 +198,8 @@ function HomePage() {
       className="relative flex flex-col items-center px-4 pt-4 pb-10 md:pt-8 md:pb-16"
       ref={containerRef}
       aria-label="FLAMES Game"
-      onFocusCapture={prefetchGameChunks}
-      onPointerDownCapture={prefetchGameChunks}
+      data-inp-area="game"
+      onFocusCapture={scheduleGamePrefetch}
     >
       <Suspense fallback={null}>
         <NameQuerySync setName1={setName1} setName2={setName2} />
@@ -217,10 +232,9 @@ function HomePage() {
                 }}
               >
                 <InputForm
-                  name1={name1}
-                  name2={name2}
-                  setName1={setName1}
-                  setName2={setName2}
+                  key={JSON.stringify([name1, name2])}
+                  initialName1={name1}
+                  initialName2={name2}
                   onSubmit={onSubmitForm}
                   shouldAnimate={shouldAnimate}
                   stage={stage}

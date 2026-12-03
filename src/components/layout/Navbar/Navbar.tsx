@@ -94,6 +94,7 @@ function Navbar() {
         className="fixed top-0 right-0 left-0 z-30 transition-transform duration-300 ease-[cubic-bezier(0.22,1,0.36,1)]"
         style={{ transform: isHidden && !isMobileMenuOpen ? 'translateY(-100%)' : 'none' }}
         role="banner"
+        data-inp-area="navigation"
       >
         {/* Surface: solid-ish on phones (cheap), frosted glass from md up */}
         <div

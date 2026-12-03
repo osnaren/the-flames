@@ -1,3 +1,4 @@
+import { trackAnalyticsEvent } from '@/lib/analytics';
 import { copyShareUrl } from '@lib/share';
 import { memo, startTransition, useCallback, useEffect, useEffectEvent, useRef, useState } from 'react';
 import toast from 'react-hot-toast';
@@ -94,6 +95,7 @@ function ResultCardContainer({
     if (navigator.share) {
       try {
         await navigator.share(shareData);
+        trackAnalyticsEvent('share', { game_mode: 'calculator', method: 'native', content_type: 'flames_game' });
       } catch (err) {
         // User cancelled or share failed - open popover as fallback
         if ((err as Error).name !== 'AbortError') {
@@ -128,6 +130,7 @@ function ResultCardContainer({
       const shareSuccess = shareSupported ? await shareAsImage(imageBlob, name1, name2, result) : false;
 
       if (shareSuccess) {
+        trackAnalyticsEvent('share', { game_mode: 'calculator', method: 'image', content_type: 'flames_game' });
         uiInteraction('success');
         toast.success('Shared successfully!', { id: 'capture' });
         return;
@@ -136,6 +139,7 @@ function ResultCardContainer({
       // Fallback to download if share fails or unsupported
       const filename = `flames-result-${Date.now()}.png`;
       downloadBlob(imageBlob, filename);
+      trackAnalyticsEvent('result_download', { game_mode: 'calculator' });
       uiInteraction('success');
       toast.success(shareSupported ? 'Sharing unavailable, image downloaded!' : 'Image downloaded!', {
         id: 'capture',
@@ -157,6 +161,7 @@ function ResultCardContainer({
       } else {
         await copyShareUrl(name1, name2);
       }
+      trackAnalyticsEvent('share', { game_mode: 'calculator', method: 'clipboard', content_type: 'flames_game' });
       toast.success('Link copied to clipboard!', { icon: '🔗', duration: 2000 });
     } catch {
       uiInteraction('error');
@@ -176,6 +181,7 @@ function ResultCardContainer({
 
   return (
     <div
+      data-inp-area="result"
       className={`flex flex-col items-center ${cardRevealed ? '' : 'result-pending'}`}
       aria-hidden={cardRevealed ? undefined : true}
     >

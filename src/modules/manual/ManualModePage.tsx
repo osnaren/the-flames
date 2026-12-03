@@ -6,7 +6,7 @@ import ManualMode from './ManualMode';
 
 function ManualModePage() {
   return (
-    <div className="min-h-screen">
+    <div className="min-h-screen" data-inp-area="manual">
       <ErrorBoundary>
         <ManualMode />
       </ErrorBoundary>

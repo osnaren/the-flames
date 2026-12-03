@@ -3,6 +3,7 @@
 import Button from '@/components/ui/Button';
 import { useGameIntegration } from '@/hooks/useGameIntegration';
 import { useSoundSystem } from '@/hooks/useSoundSystem';
+import { trackAnalyticsEvent } from '@/lib/analytics';
 import { calculateFlamesResult } from '@modules/home/utils';
 import { motion } from 'framer-motion';
 import { ArrowLeft, Download, RotateCcw, Share, SquareArrowOutUpRight } from 'lucide-react';
@@ -28,6 +29,7 @@ export default function ClickExperience({
   const { letterStrike, resultReveal, uiInteraction, sound } = useGameIntegration();
   const { resumeThemeBGM } = useSoundSystem();
   const hasPlayedResultSound = useRef(false);
+  const hasCompleted = useRef(false);
 
   // Calculate the correct FLAMES result for validation
   const correctResult = useMemo(() => {
@@ -91,6 +93,7 @@ export default function ClickExperience({
     setCrossedLetters(new Set());
     setFlamesCrossedLetters(new Set());
     hasPlayedResultSound.current = false;
+    hasCompleted.current = false;
 
     // Resume theme BGM if result BGM was playing
     await resumeThemeBGM();
@@ -129,6 +132,10 @@ export default function ClickExperience({
 
   // Show final result effect
   useEffect(() => {
+    if (userResult && isCorrectResult && !hasCompleted.current) {
+      hasCompleted.current = true;
+      trackAnalyticsEvent('game_complete', { game_mode: 'manual_click' });
+    }
     if (userResult && !hasPlayedResultSound.current) {
       hasPlayedResultSound.current = true;
       if (isCorrectResult) {

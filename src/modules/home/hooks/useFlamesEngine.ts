@@ -1,4 +1,5 @@
 import { usePairingHistory } from '@/hooks/usePairingHistory';
+import { trackAnalyticsEvent } from '@/lib/analytics';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import toast from 'react-hot-toast';
 import { z } from 'zod';
@@ -19,7 +20,7 @@ interface FlamesEngineState {
 interface FlamesEngineActions {
   setName1: (name: string) => void;
   setName2: (name: string) => void;
-  handleSubmit: (e: React.FormEvent) => void;
+  handleSubmit: (firstName: string, secondName: string) => void;
   resetGame: () => void;
   onFlamesAnimationComplete: () => void;
 }
@@ -137,6 +138,7 @@ export function useFlamesEngine(): [FlamesEngineState, FlamesEngineActions] {
     // History and badge bookkeeping (localStorage + JSON) is not needed for the
     // reveal itself; run it once the reveal has settled.
     if (game.result) {
+      trackAnalyticsEvent('game_complete', { game_mode: 'calculator' });
       const recorded = { name1, name2, result: game.result };
       const save = () => addPairing(recorded.name1, recorded.name2, recorded.result);
       setTimeout(() => {
@@ -150,9 +152,7 @@ export function useFlamesEngine(): [FlamesEngineState, FlamesEngineActions] {
    * Main form submission handler
    */
   const handleSubmit = useCallback(
-    (e: React.FormEvent) => {
-      e.preventDefault();
-
+    (firstName: string, secondName: string) => {
       // Prevent multiple submissions
       if (processingRef.current || isProcessing) {
         return;
@@ -160,8 +160,8 @@ export function useFlamesEngine(): [FlamesEngineState, FlamesEngineActions] {
 
       try {
         // Validate inputs first
-        const validName1 = nameSchema.parse(name1.trim());
-        const validName2 = nameSchema.parse(name2.trim());
+        const validName1 = nameSchema.parse(firstName.trim());
+        const validName2 = nameSchema.parse(secondName.trim());
 
         if (validName1.toLowerCase() === validName2.toLowerCase()) {
           toast.error('Names cannot be the same!');
@@ -170,6 +170,7 @@ export function useFlamesEngine(): [FlamesEngineState, FlamesEngineActions] {
 
         // Set processing state immediately after validation passes
         processingRef.current = true;
+        trackAnalyticsEvent('game_start', { game_mode: 'calculator' });
         setIsProcessing(true);
 
         // Calculate all game data immediately
@@ -223,7 +224,7 @@ export function useFlamesEngine(): [FlamesEngineState, FlamesEngineActions] {
         }
       }
     },
-    [isProcessing, name1, name2, updateUrlParams, calculateGameData]
+    [isProcessing, updateUrlParams, calculateGameData]
   );
 
   /**

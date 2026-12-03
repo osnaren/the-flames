@@ -9,11 +9,9 @@ import { memo, useCallback, useMemo, useState } from 'react';
 import type { GameStage } from '../../types';
 
 interface InputFormProps {
-  name1: string;
-  name2: string;
-  setName1: (name: string) => void;
-  setName2: (name: string) => void;
-  onSubmit: (e: React.FormEvent) => void;
+  initialName1: string;
+  initialName2: string;
+  onSubmit: (firstName: string, secondName: string) => void;
   shouldAnimate: boolean;
   stage: GameStage;
   isCollapsing?: boolean;
@@ -27,14 +25,15 @@ interface FormErrors {
 }
 
 function InputFormComponent({
-  name1,
-  name2,
-  setName1,
-  setName2,
+  initialName1,
+  initialName2,
   onSubmit,
   shouldAnimate,
   isProcessing = false,
 }: InputFormProps) {
+  // Draft changes stay local while the surrounding game and layout are mounted.
+  const [name1, setName1] = useState(initialName1);
+  const [name2, setName2] = useState(initialName2);
   const [errors, setErrors] = useState<FormErrors>({});
   const [focusedField, setFocusedField] = useState<'name1' | 'name2' | null>(null);
   const { formSubmit, sound } = useGameIntegration();
@@ -76,21 +75,15 @@ function InputFormComponent({
   }, [name1, name2]);
 
   // Input handlers
-  const handleName1Change = useCallback(
-    (e: React.ChangeEvent<HTMLInputElement>) => {
-      setName1(e.target.value);
-      setErrors((prev) => ({ ...prev, name1: undefined, general: undefined }));
-    },
-    [setName1]
-  );
+  const handleName1Change = useCallback((e: React.ChangeEvent<HTMLInputElement>) => {
+    setName1(e.target.value);
+    setErrors((prev) => ({ ...prev, name1: undefined, general: undefined }));
+  }, []);
 
-  const handleName2Change = useCallback(
-    (e: React.ChangeEvent<HTMLInputElement>) => {
-      setName2(e.target.value);
-      setErrors((prev) => ({ ...prev, name2: undefined, general: undefined }));
-    },
-    [setName2]
-  );
+  const handleName2Change = useCallback((e: React.ChangeEvent<HTMLInputElement>) => {
+    setName2(e.target.value);
+    setErrors((prev) => ({ ...prev, name2: undefined, general: undefined }));
+  }, []);
 
   const handleBlur = useCallback(
     (field: 'name1' | 'name2') => {
@@ -131,7 +124,7 @@ function InputFormComponent({
       if (name1Result.isValid && name2Result.isValid && combinedResult.isValid) {
         startSubmitTransition(() => {
           void formSubmit();
-          onSubmit(e);
+          onSubmit(name1, name2);
         });
       }
     },
@@ -230,7 +223,7 @@ function InputFormComponent({
                   onChange={handleName1Change}
                   onFocus={() => {
                     sound.playSound('pop');
-                    setFocusedField('name1');
+                    if (animateDecorations) setFocusedField('name1');
                   }}
                   onBlur={() => handleBlur('name1')}
                   aria-describedby={errors.name1?.length ? 'name1-error' : undefined}
@@ -238,9 +231,7 @@ function InputFormComponent({
                   className={`w-full rounded-xl border-2 bg-white/50 px-4 py-3.5 text-base font-medium transition-all duration-200 placeholder:text-gray-400 focus:outline-none dark:bg-white/5 ${
                     errors.name1?.length
                       ? 'border-red-400 focus:border-red-500 focus:ring-4 focus:ring-red-500/20'
-                      : focusedField === 'name1'
-                        ? 'border-primary focus:ring-primary/20 focus:ring-4'
-                        : 'border-gray-200 hover:border-gray-300 dark:border-gray-700'
+                      : 'focus:border-primary focus:ring-primary/20 dark:focus:border-primary border-gray-200 hover:border-gray-300 focus:ring-4 dark:border-gray-700'
                   }`}
                   placeholder="Your name..."
                   required
@@ -297,7 +288,7 @@ function InputFormComponent({
                   onChange={handleName2Change}
                   onFocus={() => {
                     sound.playSound('pop');
-                    setFocusedField('name2');
+                    if (animateDecorations) setFocusedField('name2');
                   }}
                   onBlur={() => handleBlur('name2')}
                   aria-describedby={errors.name2?.length ? 'name2-error' : undefined}
@@ -305,9 +296,7 @@ function InputFormComponent({
                   className={`w-full rounded-xl border-2 bg-white/50 px-4 py-3.5 text-base font-medium transition-all duration-200 placeholder:text-gray-400 focus:outline-none dark:bg-white/5 ${
                     errors.name2?.length
                       ? 'border-red-400 focus:border-red-500 focus:ring-4 focus:ring-red-500/20'
-                      : focusedField === 'name2'
-                        ? 'border-primary focus:ring-primary/20 focus:ring-4'
-                        : 'border-gray-200 hover:border-gray-300 dark:border-gray-700'
+                      : 'focus:border-primary focus:ring-primary/20 dark:focus:border-primary border-gray-200 hover:border-gray-300 focus:ring-4 dark:border-gray-700'
                   }`}
                   placeholder="Their name..."
                   required

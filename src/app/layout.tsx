@@ -1,5 +1,5 @@
 import { fontVariables } from '@/lib/fonts';
-import VercelAnalytics from '@components/analytics/vercel-analytics';
+import { AnalyticsConsent } from '@components/analytics/AnalyticsConsent';
 import ClientLayout from '@components/layout/ClientLayout';
 import Footer from '@layout/Footer';
 import GlobalErrorBoundary from '@layout/GlobalErrorBoundary';
@@ -112,7 +112,7 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
               },
             }}
           />
-          <VercelAnalytics />
+          <AnalyticsConsent />
         </ClientLayout>
 
         {/* JSON-LD Structured Data for SEO and LLMO - Placed in body to avoid hydration mismatches with browser extensions */}

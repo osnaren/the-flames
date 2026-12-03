@@ -34,7 +34,11 @@ export const saveImage = (imageDataUrl: string, filename: string): void => {
  * @param name1 - First name.
  * @param name2 - Second name.
  */
-export const shareImage = async (imageDataUrl: string, name1: string, name2: string): Promise<void> => {
+export const shareImage = async (
+  imageDataUrl: string,
+  name1: string,
+  name2: string
+): Promise<'image' | 'clipboard'> => {
   const blob = dataUrlToBlob(imageDataUrl);
 
   // Try native file sharing first
@@ -46,7 +50,7 @@ export const shareImage = async (imageDataUrl: string, name1: string, name2: str
     });
 
     if (shared) {
-      return;
+      return 'image';
     }
   }
 
@@ -56,6 +60,7 @@ export const shareImage = async (imageDataUrl: string, name1: string, name2: str
       window.location.origin + `/manual?name1=${encodeURIComponent(name1)}&name2=${encodeURIComponent(name2)}`;
     await navigator.clipboard.writeText(shareUrl);
     toast.success('Share link copied to clipboard!');
+    return 'clipboard';
   } else {
     throw new Error('Web Share API not supported and clipboard access denied');
   }

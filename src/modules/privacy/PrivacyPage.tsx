@@ -1,5 +1,6 @@
 'use client';
 
+import { AnalyticsPreferences } from '@/components/analytics/AnalyticsConsent';
 import { SparklesText } from '@/components/magicui/sparkles-text';
 import { TextAnimate } from '@/components/magicui/text-animate';
 import { Button } from '@/components/shadcn/button';
@@ -139,12 +140,12 @@ export default function PrivacyPage() {
                   without knowing who they are or what toppings.
                 </li>
                 <li>
-                  <strong>🌍 Country Code:</strong> We detect your country via IP to show fun stats like &quot;Love is
-                  trending in Brazil!&quot; This is anonymous and we don&apos;t track your city or location.
+                  <strong>🌍 Country Code:</strong> Our public game charts round location to the country level.
                 </li>
                 <li>
-                  <strong>📊 Anonymous Analytics:</strong> We use Vercel Analytics to see basic page views (how many
-                  people visited, which pages are popular). No personal tracking, no profiles.
+                  <strong>📊 Optional analytics:</strong> If you opt in, Google Analytics measures visits, game starts
+                  and completions, sharing, downloads, and responsiveness. It uses analytics cookies and can infer
+                  approximate location. We exclude player names, URL parameters, and personalized page titles.
                 </li>
                 <li>
                   <strong>🐛 Error Tracking:</strong> We use Sentry to catch bugs and crashes. We have disabled IP
@@ -159,10 +160,11 @@ export default function PrivacyPage() {
               index={1}
               color={SECTION_COLORS.dontCollect}
             >
-              <p>Let&apos;s be crystal clear—these NEVER touch our servers:</p>
+              <p>We limit what we collect:</p>
               <ul className="list-inside list-disc space-y-2 pl-4">
                 <li>
-                  ❌ <strong>The names you enter</strong> – they stay in YOUR browser and vanish when you&apos;re done
+                  ❌ <strong>Player names in analytics</strong> – names stay in the game and local history. A shareable
+                  link can include names so the recipient can open the pairing.
                 </li>
                 <li>
                   ❌ <strong>Your email or phone</strong> – we don&apos;t ask because we don&apos;t need them
@@ -171,7 +173,7 @@ export default function PrivacyPage() {
                   ❌ <strong>Personal identity info</strong> – we literally can&apos;t identify you
                 </li>
                 <li>
-                  ❌ <strong>Precise location</strong> – we only know your country, not your street
+                  ❌ <strong>Precise location</strong> – the game doesn&apos;t request access to your location
                 </li>
                 <li>
                   ❌ <strong>Browsing history</strong> – what happens outside FLAMES stays outside FLAMES
@@ -217,7 +219,7 @@ export default function PrivacyPage() {
               index={3}
               color={SECTION_COLORS.cookies}
             >
-              <p>We store a few things in your browser (never sent to us):</p>
+              <p>Your game preferences and recent matches are stored in your browser:</p>
               <ul className="list-inside list-disc space-y-2 pl-4">
                 <li>
                   <strong>🌙 Theme Preference:</strong> Light mode, dark mode, or &quot;follow my system&quot;
@@ -232,10 +234,11 @@ export default function PrivacyPage() {
                   <strong>📝 Recent Games:</strong> Your last few pairings (stored locally, never leaves your device)
                 </li>
               </ul>
-              <p className="mt-4 text-amber-800 italic dark:text-amber-200">
-                These aren&apos;t creepy tracking cookies—they&apos;re just your preferences so we remember you like
-                dark mode next time you visit! 🍪
+              <p className="mt-4">
+                Optional analytics cookies are set only after you allow analytics. You can turn analytics off here at
+                any time to stop collection and clear the FLAMES analytics cookies from this browser.
               </p>
+              <AnalyticsPreferences />
             </PolicySection>
 
             <PolicySection
@@ -270,7 +273,15 @@ export default function PrivacyPage() {
               <p>Here&apos;s who else is involved (transparency FTW):</p>
               <ul className="list-inside list-disc space-y-2 pl-4">
                 <li>
-                  <strong>Vercel:</strong> Hosts our app and provides anonymous analytics
+                  <strong>Netlify:</strong> Hosts the FLAMES app
+                </li>
+                <li>
+                  <strong>Google Analytics:</strong> Provides optional traffic, engagement, and performance reports.
+                  Read{' '}
+                  <a href="https://policies.google.com/technologies/partner-sites" className="underline">
+                    how Google uses data from sites that use its services
+                  </a>
+                  .
                 </li>
                 <li>
                   <strong>Supabase:</strong> Our privacy-friendly, GDPR-compliant database
@@ -283,8 +294,7 @@ export default function PrivacyPage() {
                 </li>
               </ul>
               <p className="mt-4 text-teal-800 dark:text-teal-200">
-                <strong>What we DON&apos;T use:</strong> No Google Analytics, no Facebook Pixel, no advertising
-                networks, no data brokers. Your data is not for sale. Ever. 🙅‍♂️
+                Analytics is for understanding how people use FLAMES. Advertising and personalization are disabled.
               </p>
             </PolicySection>
           </div>
