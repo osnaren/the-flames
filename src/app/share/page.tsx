@@ -58,7 +58,6 @@ export async function generateMetadata({ searchParams }: PageProps): Promise<Met
 
     return {
       ...searchMetadata,
-      title,
       description,
       openGraph: {
         title,

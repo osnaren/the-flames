@@ -90,6 +90,10 @@ test('all shared preview variants opt out of indexing and preserve social previe
     expect(html).toContain('name="robots" content="noindex, follow"');
     expect(html).toMatch(/rel="canonical" href="https:\/\/theflames\.app\/?"/);
     expect(html).toContain('property="og:image"');
+    expect(html).toContain('<title>Shared FLAMES Game | FLAMES Game</title>');
+    if (path.includes('name1=')) {
+      expect(html).toMatch(/property="og:title" content="Alice.*Bob/);
+    }
   }
 });
 
