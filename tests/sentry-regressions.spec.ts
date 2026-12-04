@@ -24,6 +24,30 @@ test('an invalid name shows the validation message without throwing', async ({ p
   await expect(page.locator('#name1')).toHaveValue('Rahul123');
 });
 
+test('a failed logo animation download keeps the static logo without reporting an error', async ({
+  page,
+  isMobile,
+}) => {
+  test.skip(isMobile, 'The animation loads on hover.');
+  const errors: string[] = [];
+  page.on('pageerror', (error) => errors.push(error.message));
+  page.on('console', (message) => {
+    if (message.type() === 'error' && message.text().includes('Failed to load animation data from URL')) {
+      errors.push(message.text());
+    }
+  });
+  await page.emulateMedia({ reducedMotion: 'no-preference' });
+  await page.route('**/assets/logo.lottie', (route) => route.abort());
+  await page.goto('/');
+  const logo = page.getByRole('banner').getByRole('link', { name: 'FLAMES Home', exact: true });
+  const failed = page.waitForEvent('requestfailed', (request) => request.url().endsWith('/assets/logo.lottie'));
+  await logo.hover();
+  await failed;
+  await page.getByRole('button', { name: 'Open settings', exact: true }).click();
+  await expect(logo.locator('svg.lucide-flame')).toHaveCSS('opacity', '1');
+  expect(errors).toEqual([]);
+});
+
 for (const battery of ['snapshot', 'rejected', 'non-callable'] as const) {
   test(`optional battery API ${battery} does not break the page`, async ({ page }) => {
     const errors: string[] = [];

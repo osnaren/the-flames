@@ -67,6 +67,19 @@ const injectedDeclutter = {
   stacktrace: { frames: [{ filename: 'app://browser_declutter', lineno: 37, colno: 40 }] },
 };
 
+const injectedScrollBridge = {
+  type: 'TypeError',
+  value: "undefined is not an object (evaluating 'window.webkit.messageHandlers')",
+  mechanism: { type: 'auto.browser.browserapierrors.setTimeout', handled: false },
+  stacktrace: {
+    frames: [
+      { filename: 'app:///_next/static/chunks/sentry.js', function: 'n' },
+      { filename: 'app:///' },
+      { filename: 'app:///', function: 'sendScrollEvent' },
+    ],
+  },
+};
+
 test('the extension timeout burst and identified webview injections are filtered', () => {
   const events = [
     predictionTimeout,
@@ -78,6 +91,7 @@ test('the extension timeout burst and identified webview injections are filtered
     ),
     injectedFooter,
     injectedDeclutter,
+    injectedScrollBridge,
   ];
   for (const exception of events) {
     expect(filterBrowserEvent({ type: undefined, exception: { values: [exception] } })).toBeNull();
@@ -102,6 +116,9 @@ test('the confirmed wallet injection and stackless extension rejection are filte
 test('similar messages, application frames, manual captures and mixed exceptions stay reportable', () => {
   const appFrame = { filename: 'https://theflames.app/_next/static/chunks/app.js', function: 'render' };
   const events: Omit<ErrorEvent, 'type'>[] = [
+    {
+      exception: { values: [{ ...injectedScrollBridge, stacktrace: { frames: [appFrame] } }] },
+    },
     {
       exception: {
         values: [

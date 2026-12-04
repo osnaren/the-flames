@@ -24,6 +24,26 @@ test('the first settings tap works after a delayed hydration', async ({ page }) 
 
 test.use({ baseURL: 'http://127.0.0.1:3000', contextOptions: { reducedMotion: 'reduce' } });
 
+test('the Netlify hosting comment does not interrupt hydration', async ({ page, request }) => {
+  const errors: string[] = [];
+  page.on('pageerror', (error) => errors.push(error.message));
+  const response = await request.get('/');
+  expect(response.ok()).toBe(true);
+  const html = await response.text();
+  const comment =
+    '<!-- This site is hosted on Netlify. Netlify hosting facts for this site: served via Netlify Edge. -->';
+  const marked = html.replace(/(<meta charset="utf-8"\s*\/?>)/i, `$1\n${comment}\n`);
+  expect(marked).not.toBe(html);
+  await page.route('http://127.0.0.1:3000/', (route) =>
+    route.fulfill({ contentType: 'text/html; charset=utf-8', body: marked })
+  );
+  await page.goto('/');
+  await page.getByRole('button', { name: 'Open settings', exact: true }).click();
+  await expect(page.getByRole('switch', { name: /Switch to (dark|light) theme/ })).toBeVisible();
+  expect(await page.evaluate(() => document.head.innerHTML.includes('This site is hosted on Netlify.'))).toBe(true);
+  expect(errors).toEqual([]);
+});
+
 for (const route of ['/', '/manual', '/charts']) {
   test(`${route} hydrates without React errors when reduced motion is enabled`, async ({ page }) => {
     const errors: string[] = [];

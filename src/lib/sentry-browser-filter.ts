@@ -94,13 +94,26 @@ export function filterBrowserEvent(event: ErrorEvent): ErrorEvent | null {
         frames?.length === 1 &&
         /^(?:app:\/\/)?browser_declutter$/.test(frames[0].filename || '');
 
+      // The first frame is Sentry's timer wrapper. The last two frames are the
+      // injected WebKit scroll bridge running from the page, outside our bundles.
+      const webviewScrollBridge =
+        exception.type === 'TypeError' &&
+        exception.value === "undefined is not an object (evaluating 'window.webkit.messageHandlers')" &&
+        exception.mechanism?.type === 'auto.browser.browserapierrors.setTimeout' &&
+        exception.mechanism.handled === false &&
+        frames?.length === 3 &&
+        frames[2].function === 'sendScrollEvent' &&
+        rootPageFrame.test(frames[1].filename || '') &&
+        rootPageFrame.test(frames[2].filename || '');
+
       return (
         detachedNativeLogger ||
         walletInjection ||
         extensionTabClosed ||
         textAssistanceTimeout ||
         webviewFooter ||
-        webviewDeclutter
+        webviewDeclutter ||
+        webviewScrollBridge
       );
     });
   return browserInjectionOnly ? null : event;

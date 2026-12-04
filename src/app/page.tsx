@@ -49,7 +49,13 @@ export default function Page() {
     <>
       <HomePage />
       <SEOContent />
-      <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(homeSchemas) }} />
+      {homeSchemas.map((schema) => (
+        <script
+          key={schema['@type']}
+          type="application/ld+json"
+          dangerouslySetInnerHTML={{ __html: JSON.stringify(schema).replace(/</g, '\\u003c') }}
+        />
+      ))}
     </>
   );
 }

@@ -126,7 +126,13 @@ const schemas = [
 export default function FlamesMeaningPage() {
   return (
     <article className="mx-auto w-full max-w-3xl px-4 pt-8 pb-16 md:pt-12">
-      <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(schemas) }} />
+      {schemas.map((schema) => (
+        <script
+          key={schema['@type']}
+          type="application/ld+json"
+          dangerouslySetInnerHTML={{ __html: JSON.stringify(schema).replace(/</g, '\\u003c') }}
+        />
+      ))}
 
       <nav aria-label="Breadcrumb" className="text-on-surface-variant mb-6 text-xs">
         <ol className="flex items-center gap-1.5">

@@ -5,6 +5,26 @@
 import * as Sentry from '@sentry/nextjs';
 import { filterBrowserEvent } from './src/lib/sentry-browser-filter';
 
+// Netlify deploy URLs add a hosting comment with whitespace that React sees as
+// an unexpected text node in <head>. Keep the comment and remove only its padding.
+if (typeof document !== 'undefined') {
+  for (const node of document.head.childNodes) {
+    if (
+      node.nodeType !== Node.COMMENT_NODE ||
+      !node.nodeValue?.trimStart().startsWith('This site is hosted on Netlify.') ||
+      !node.nodeValue.includes('Netlify hosting facts for this site:')
+    ) {
+      continue;
+    }
+    for (const sibling of [node.previousSibling, node.nextSibling]) {
+      if (sibling?.nodeType === Node.TEXT_NODE && !sibling.nodeValue?.trim()) {
+        document.head.removeChild(sibling);
+      }
+    }
+    break;
+  }
+}
+
 const telemetryEnabled =
   process.env.NODE_ENV === 'production' &&
   typeof window !== 'undefined' &&

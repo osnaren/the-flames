@@ -73,13 +73,34 @@ test('the homepage has a canonical URL and accurate JSON-LD in the initial HTML'
     JSON.parse(match[1])
   );
   const types = blocks.flatMap((block) => [block['@type']].flat());
-  expect(types).toEqual(expect.arrayContaining(['WebSite', 'Organization', 'WebApplication', 'Game']));
+  expect(types).toEqual(
+    expect.arrayContaining(['WebPage', 'FAQPage', 'WebSite', 'Organization', 'WebApplication', 'Game'])
+  );
   expect(blocks.some((block) => block.potentialAction?.['@type'] === 'SearchAction')).toBe(false);
   // The calculator is one entity (WebApplication + Game) that points at the single Organization node.
   const app = blocks.find((block) => [block['@type']].flat().includes('Game'));
   expect(app['@type']).toEqual(['WebApplication', 'Game']);
   expect(app).not.toHaveProperty('playMode');
   expect(app.author).toEqual({ '@id': 'https://osnaren.com/#organization' });
+});
+
+test('each structured data script exposes a top-level context to page readers', async ({ request }) => {
+  for (const [path, expectedTypes] of [
+    ['/', ['WebPage', 'FAQPage']],
+    ['/how-it-works', ['BreadcrumbList', 'HowTo']],
+    ['/flames-meaning', ['Article', 'BreadcrumbList', 'FAQPage']],
+  ] as const) {
+    const response = await request.get(path);
+    expect(response.ok()).toBe(true);
+    const html = await response.text();
+    const blocks = [...html.matchAll(/<script[^>]*type="application\/ld\+json"[^>]*>(.*?)<\/script>/gs)].map((match) =>
+      JSON.parse(match[1])
+    );
+    for (const block of blocks) {
+      expect(block['@context'], path).toBe('https://schema.org');
+    }
+    expect(blocks.flatMap((block) => block['@type'])).toEqual(expect.arrayContaining([...expectedTypes]));
+  }
 });
 
 test('all shared preview variants opt out of indexing and preserve social previews', async ({ request }) => {

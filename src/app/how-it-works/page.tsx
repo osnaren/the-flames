@@ -38,7 +38,13 @@ const schemas = [
 export default function Page() {
   return (
     <>
-      <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(schemas) }} />
+      {schemas.map((schema) => (
+        <script
+          key={schema['@type']}
+          type="application/ld+json"
+          dangerouslySetInnerHTML={{ __html: JSON.stringify(schema).replace(/</g, '\\u003c') }}
+        />
+      ))}
       <HowItWorksPage />
 
       {/* Plain-text rules (server-rendered) so readers and search engines get the whole method at a glance. */}
