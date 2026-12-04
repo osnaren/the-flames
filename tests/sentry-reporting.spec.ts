@@ -48,6 +48,12 @@ for (const sample of [
       window.dispatchEvent(
         new PromiseRejectionEvent('unhandledrejection', { promise: Promise.resolve(), reason: extension })
       );
+      window.dispatchEvent(
+        new PromiseRejectionEvent('unhandledrejection', {
+          promise: Promise.resolve(),
+          reason: 'Request timeout predictionDistributor.getValue',
+        })
+      );
       const application = new Error('Application Sentry reporting regression');
       window.dispatchEvent(new ErrorEvent('error', { message: application.message, error: application }));
     });

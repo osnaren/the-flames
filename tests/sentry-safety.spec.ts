@@ -42,6 +42,48 @@ const extensionException = {
   mechanism: { type: 'auto.browser.global_handlers.onunhandledrejection', handled: false },
 };
 
+const predictionTimeout = {
+  type: 'UnhandledRejection',
+  value: 'Non-Error promise rejection captured with value: Request timeout predictionDistributor.getValue',
+  mechanism: { type: 'auto.browser.global_handlers.onunhandledrejection', handled: false },
+};
+
+const injectedFooter = {
+  type: 'ReferenceError',
+  value: "Can't find variable: CONFIG",
+  mechanism: walletException.mechanism,
+  stacktrace: {
+    frames: [
+      { filename: 'app:///', function: 'updateFooterPositions' },
+      { filename: 'https://theflames.app/', function: 'updateGapFiller' },
+    ],
+  },
+};
+
+const injectedDeclutter = {
+  type: 'SyntaxError',
+  value: 'Unexpected end of input',
+  mechanism: walletException.mechanism,
+  stacktrace: { frames: [{ filename: 'app://browser_declutter', lineno: 37, colno: 40 }] },
+};
+
+test('the extension timeout burst and identified webview injections are filtered', () => {
+  const events = [
+    predictionTimeout,
+    ...['isPredictionAvailable', 'nn-NO_wordsDistributor.getValue', 'DefineExpirationForLanguagePacks.getValue'].map(
+      (operation) => ({
+        ...predictionTimeout,
+        value: `Non-Error promise rejection captured with value: Request timeout ${operation}`,
+      })
+    ),
+    injectedFooter,
+    injectedDeclutter,
+  ];
+  for (const exception of events) {
+    expect(filterBrowserEvent({ type: undefined, exception: { values: [exception] } })).toBeNull();
+  }
+});
+
 test('the confirmed wallet injection and stackless extension rejection are filtered', () => {
   for (const filename of ['app:///', 'https://theflames.app/']) {
     const event: ErrorEvent = {
@@ -60,6 +102,25 @@ test('the confirmed wallet injection and stackless extension rejection are filte
 test('similar messages, application frames, manual captures and mixed exceptions stay reportable', () => {
   const appFrame = { filename: 'https://theflames.app/_next/static/chunks/app.js', function: 'render' };
   const events: Omit<ErrorEvent, 'type'>[] = [
+    {
+      exception: {
+        values: [
+          {
+            ...predictionTimeout,
+            value: 'Non-Error promise rejection captured with value: Request timeout /api/flames',
+          },
+        ],
+      },
+    },
+    { exception: { values: [{ ...predictionTimeout, stacktrace: { frames: [appFrame] } }] } },
+    { exception: { values: [{ ...predictionTimeout, mechanism: { type: 'generic', handled: true } }] } },
+    { exception: { values: [predictionTimeout, { value: 'Real app failure' }] } },
+    {
+      exception: {
+        values: [{ ...injectedFooter, stacktrace: { frames: [appFrame, ...injectedFooter.stacktrace.frames] } }],
+      },
+    },
+    { exception: { values: [{ ...injectedDeclutter, stacktrace: { frames: [appFrame] } }] } },
     { exception: { values: [{ ...walletException, value: 'Cannot read properties of undefined' }] } },
     { exception: { values: [{ ...walletException, stacktrace: undefined }] } },
     { exception: { values: [{ ...walletException, stacktrace: { frames: [appFrame] } }] } },

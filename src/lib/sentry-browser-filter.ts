@@ -1,5 +1,38 @@
 import type { ErrorEvent } from '@sentry/nextjs';
 
+// Exact operations from the single text-assistance extension burst in Sentry.
+const textAssistanceTimeouts = new Set(
+  [
+    'ac_wordsDistributor.getValue',
+    'appSettingsDistributor.getValue',
+    'availableLanguagesDistributor.getValue',
+    'availableTextCheckLanguagesDistributor.getValue',
+    'de_wordsDistributor.getValue',
+    'DefineExpirationForLanguagePacks.getValue',
+    'dictateStateDistributor.getValue',
+    'dictionariesDistributor.getValue',
+    'en_wordsDistributor.getValue',
+    'es_wordsDistributor.getValue',
+    'fr_wordsDistributor.getValue',
+    'getDictionariesByLanguageId',
+    'isDictateAvailable',
+    'isMathOcrAvailable',
+    'isPredictionAvailable',
+    'lettersVoicesDistributor.getValue',
+    'nb-NO_wordsDistributor.getValue',
+    'nn-NO_wordsDistributor.getValue',
+    'predictionDistributor.getValue',
+    'ru_wordsDistributor.getValue',
+    'speechVoicesDistributor.getValue',
+    'textCheckersDistributor.getValue',
+    'topicsDistributor.getValue',
+    'ua_wordsDistributor.getValue',
+    'userDistributor.getValue',
+  ].map((operation) => `Non-Error promise rejection captured with value: Request timeout ${operation}`)
+);
+
+const rootPageFrame = /^(?:app:\/\/\/|https?:\/\/[^/]+\/)$/i;
+
 /** Ignore confirmed host/browser injections, preserving mixed application errors. */
 export function filterBrowserEvent(event: ErrorEvent): ErrorEvent | null {
   const exceptions = event.exception?.values;
@@ -7,6 +40,11 @@ export function filterBrowserEvent(event: ErrorEvent): ErrorEvent | null {
     exceptions?.length &&
     exceptions.every((exception) => {
       const frames = exception.stacktrace?.frames;
+      const unhandledBrowserError =
+        exception.mechanism?.type === 'auto.browser.global_handlers.onerror' && exception.mechanism.handled === false;
+      const unhandledRejection =
+        exception.mechanism?.type === 'auto.browser.global_handlers.onunhandledrejection' &&
+        exception.mechanism.handled === false;
       const detachedNativeLogger =
         exception.value === 'Error invoking postMessage: Java object is gone' &&
         frames?.some((frame) =>
@@ -18,24 +56,52 @@ export function filterBrowserEvent(event: ErrorEvent): ErrorEvent | null {
       const walletInjection =
         exception.type === 'TypeError' &&
         exception.value === "undefined is not an object (evaluating 'window.ethereum.selectedAddress = undefined')" &&
-        exception.mechanism?.type === 'auto.browser.global_handlers.onerror' &&
-        exception.mechanism.handled === false &&
+        unhandledBrowserError &&
         frames?.length === 1 &&
         frames[0].function === 'global code' &&
         frames[0].lineno === 1 &&
         frames[0].colno === 16 &&
-        /^(?:app:\/\/\/|https?:\/\/[^/]+\/)$/i.test(frames[0].filename || '');
+        rootPageFrame.test(frames[0].filename || '');
 
       // WebKit's extension runtime can reject without a stack after a tab closes.
       // The app has no extension messaging; framed or manually captured errors stay.
       const extensionTabClosed =
         exception.type === 'Error' &&
         exception.value === 'Invalid call to runtime.sendMessage(). Tab not found.' &&
-        exception.mechanism?.type === 'auto.browser.global_handlers.onunhandledrejection' &&
-        exception.mechanism.handled === false &&
+        unhandledRejection &&
         !frames?.length;
 
-      return detachedNativeLogger || walletInjection || extensionTabClosed;
+      const textAssistanceTimeout =
+        exception.type === 'UnhandledRejection' &&
+        unhandledRejection &&
+        !frames?.length &&
+        textAssistanceTimeouts.has(exception.value ?? '');
+
+      // X and Facebook webviews inject these scripts into the host page.
+      const webviewFooter =
+        exception.type === 'ReferenceError' &&
+        exception.value === "Can't find variable: CONFIG" &&
+        unhandledBrowserError &&
+        frames?.length === 2 &&
+        frames[0].function === 'updateFooterPositions' &&
+        frames[1].function === 'updateGapFiller' &&
+        frames.every((frame) => rootPageFrame.test(frame.filename || ''));
+
+      const webviewDeclutter =
+        exception.type === 'SyntaxError' &&
+        exception.value === 'Unexpected end of input' &&
+        unhandledBrowserError &&
+        frames?.length === 1 &&
+        /^(?:app:\/\/)?browser_declutter$/.test(frames[0].filename || '');
+
+      return (
+        detachedNativeLogger ||
+        walletInjection ||
+        extensionTabClosed ||
+        textAssistanceTimeout ||
+        webviewFooter ||
+        webviewDeclutter
+      );
     });
   return browserInjectionOnly ? null : event;
 }
