@@ -124,7 +124,8 @@ export function generatePageMetadata(options: {
   const url = `${siteConfig.url}${path}`;
 
   return {
-    title,
+    // Avoid repeating the layout's brand suffix on already branded guides.
+    title: title.includes('FLAMES Game') ? { absolute: title } : title,
     description,
     keywords: [...siteConfig.keywords, ...keywords],
     alternates: {

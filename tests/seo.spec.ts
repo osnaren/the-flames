@@ -31,7 +31,10 @@ test('supporting pages show their primary content before JavaScript', async ({ p
   await page.goto('/manual');
   await expect(page.getByRole('heading', { level: 1, name: 'FLAMES Manual Mode', exact: true })).toBeVisible();
   await expect(page.locator('#name1')).toBeVisible();
+  await page.goto('/flames-meaning');
+  await expect(page).toHaveTitle('FLAMES Game Meaning & Full Form | All 6 Results Explained');
   await page.goto('/how-it-works');
+  await expect(page).toHaveTitle('How to Play the FLAMES Game With Names | Rules & Examples');
   await expect(page.getByRole('heading', { level: 1 })).toBeVisible();
   await expect(page.getByText(/old-fashioned letter-crossing chaos/)).toBeVisible();
   await expect(page.getByRole('button', { name: 'Start', exact: true })).toBeDisabled();
