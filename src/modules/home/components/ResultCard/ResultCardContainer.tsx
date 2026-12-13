@@ -47,6 +47,7 @@ function ResultCardContainer({
   const resultCardRef = useRef<HTMLDivElement>(null);
   const [isSharePopoverOpen, setIsSharePopoverOpen] = useState(false);
   const capturePending = useRef(false);
+  const lastExport = useRef<{ card: HTMLElement; key: string; blob: Blob } | null>(null);
   const [isCapturing, setIsCapturing] = useState(false);
 
   const playHero = shouldAnimate && !skipHero;
@@ -134,7 +135,6 @@ function ResultCardContainer({
     capturePending.current = true;
     const card = resultCardRef.current;
     setIsCapturing(true);
-    toast.loading('Creating image...', { id: 'capture' });
 
     try {
       // Allow the busy state to paint before cloning and rasterizing the card,
@@ -144,7 +144,19 @@ function ResultCardContainer({
         toast.dismiss('capture');
         return;
       }
-      const imageBlob = await captureResultCardAsImage(card);
+      // Keep one export in memory only for the lifetime of this result.
+      const key = JSON.stringify([
+        name1,
+        name2,
+        result,
+        card.clientWidth,
+        card.clientHeight,
+        document.documentElement.className,
+      ]);
+      const cached = lastExport.current;
+      const reuse = cached?.card === card && cached.key === key;
+      if (!reuse) toast.loading('Creating image...', { id: 'capture' });
+      const imageBlob = reuse ? cached.blob : await captureResultCardAsImage(card);
       if (!card.isConnected) {
         toast.dismiss('capture');
         return;
@@ -155,6 +167,7 @@ function ResultCardContainer({
         return;
       }
 
+      lastExport.current = { card, key, blob: imageBlob };
       // Check if sharing is supported before attempting
       const shareSupported = canShareFiles();
       const shareSuccess = shareSupported ? await shareAsImage(imageBlob, name1, name2, result) : false;

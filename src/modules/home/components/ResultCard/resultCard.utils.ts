@@ -22,7 +22,21 @@ export async function captureResultCardAsImage(element: HTMLElement): Promise<Bl
         !node.contains(element) &&
         !element.contains(node),
       backgroundColor: '#1a1a2e', // Dark background for better appearance
-      onclone: (_clonedDoc, clonedElement) => {
+      onclone: async (clonedDoc, clonedElement) => {
+        // A capture iframe can be ready before linked CSS arrives on mobile.
+        // Recover the loaded application styles without another network request.
+        const surface = clonedElement.querySelector('[data-capture-target="card-bg"]');
+        const view = clonedDoc.defaultView;
+        if (surface && view && view.getComputedStyle(surface).position === 'static') {
+          for (const sheet of Array.from(document.styleSheets)) {
+            if (!sheet.href || new URL(sheet.href).origin !== location.origin || sheet.disabled) continue;
+            const style = clonedDoc.createElement('style');
+            style.textContent = Array.from(sheet.cssRules, (rule) => rule.cssText).join('\n');
+            clonedDoc.head.appendChild(style);
+          }
+          if (view.getComputedStyle(surface).position === 'static') throw new Error('Missing result card styles');
+          await clonedDoc.fonts.ready;
+        }
         prepareForCapture(clonedElement, {
           showWatermark: true,
           watermarkSelector: '#watermark',

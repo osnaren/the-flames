@@ -1,4 +1,5 @@
 import { expect, test } from '@playwright/test';
+import { readFile } from 'node:fs/promises';
 
 test.use({ baseURL: 'http://127.0.0.1:3000' });
 
@@ -407,14 +408,17 @@ test('draft validation survives edits and the result can be saved twice', async 
   await first.press('Enter');
   await expect(page.getByRole('region', { name: /FLAMES Result:.*Marriage/i })).toBeVisible({ timeout: 45000 });
   const save = page.getByRole('button', { name: 'Save Image', exact: true });
+  const images = [];
   for (let i = 0; i < 2; i++) {
     const downloaded = page.waitForEvent('download');
     await save.click();
     const download = await downloaded;
     expect(download.suggestedFilename()).toMatch(/\.png$/);
     expect(await download.failure()).toBeNull();
+    images.push(await readFile(await download.path()));
     await expect(save).toBeEnabled();
   }
+  expect(images[0].equals(images[1])).toBe(true);
   await page.getByRole('button', { name: 'Reset', exact: true }).click();
   await expect(first).toBeEnabled();
 });
