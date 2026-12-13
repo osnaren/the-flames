@@ -189,3 +189,31 @@ test('worked example and repeated-letter cancellation agree with the calculator'
   expect(calculateFlamesResult('banana', 'ananya')).toBe('E');
   expect(findCommonLetters('Priya Sharma', 'PRIYA').length).toBe(5);
 });
+
+test('the printable game and downloadable count table work without JavaScript', async ({ page, request }) => {
+  await page.goto('/how-it-works#paper-game');
+  await expect(page.locator('#paper-game')).toBeVisible();
+  await expect(page.locator('#paper-game tbody tr')).toHaveCount(60);
+  await expect(page.locator('#paper-game a[download]')).toHaveCount(2);
+  const sheet = await request.get('/flames-worksheet.pdf');
+  expect(sheet.status()).toBe(200);
+  expect(sheet.headers()['content-type']).toContain('application/pdf');
+  expect((await sheet.body()).subarray(0, 5).toString()).toBe('%PDF-');
+  const csv = await request.get('/how-it-works/flames-counts.csv');
+  expect(csv.status()).toBe(200);
+  expect(csv.headers()['content-type']).toContain('text/csv');
+  const rows = (await csv.text()).trim().split(/\r?\n/).slice(1);
+  expect(rows).toHaveLength(60);
+  expect(calculateFlamesResult('Ria', 'Sam')).toBe('E');
+  expect(rows[3]).toBe('4,M,M,L,F,A,S,E');
+  rows.forEach((row, index) => {
+    const count = index + 1;
+    const letters = [...'FLAMES'];
+    const strikes = [];
+    while (letters.length > 1) {
+      for (let step = 1; step < count; step++) letters.push(letters.shift()!);
+      strikes.push(letters.shift());
+    }
+    expect(row).toBe([count, 'FLAMES'[index % 6], ...strikes, letters[0]].join(','));
+  });
+});

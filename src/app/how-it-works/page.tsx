@@ -12,6 +12,7 @@ import {
 import type { Metadata } from 'next';
 import dynamic from 'next/dynamic';
 import Link from 'next/link';
+import { PaperGame } from './PaperGame';
 
 // Dynamic import for client component
 const HowItWorksPage = dynamic(() => import('@modules/how-it-works/HowItWorksPage'), {
@@ -51,6 +52,7 @@ export default function Page() {
       {/* Plain-text rules (server-rendered) so readers and search engines get the whole method at a glance. */}
       <section aria-labelledby="flames-rules" className="deferred-content mx-auto w-full max-w-3xl px-4 pt-4 pb-16">
         <div className="border-outline-variant/40 bg-surface-container-low/80 space-y-5 rounded-3xl border p-6 sm:p-8">
+          <PaperGame />
           <h2 id="flames-rules" className="font-heading text-on-surface text-2xl font-bold">
             FLAMES rules: how to play FLAMES with names
           </h2>

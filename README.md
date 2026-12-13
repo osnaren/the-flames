@@ -5,6 +5,7 @@
   <p>
     <a href="https://theflames.app">Play Now</a> •
     <a href="https://theflames.app/how-it-works">How It Works</a> •
+    <a href="https://theflames.app/how-it-works#paper-game">Printable game sheet and count chart</a> •
     <a href="https://theflames.app/charts">Global Charts</a>
   </p>
 

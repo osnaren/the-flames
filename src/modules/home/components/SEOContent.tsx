@@ -85,8 +85,12 @@ export function SEOContent() {
           See each step animated in our{' '}
           <Link href="/how-it-works" className={linkClass}>
             interactive guide to how FLAMES works
-          </Link>
-          .
+          </Link>{' '}
+          or{' '}
+          <Link href="/how-it-works#paper-game" prefetch={false} className={linkClass}>
+            print a FLAMES game sheet
+          </Link>{' '}
+          to play both versions on paper .
         </p>
       </section>
 

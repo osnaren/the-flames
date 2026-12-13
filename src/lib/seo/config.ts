@@ -82,7 +82,7 @@ export const pagesSEO = {
   howItWorks: {
     title: 'How to Play the FLAMES Game With Names | Rules & Examples',
     description:
-      'Play FLAMES on paper with two names. Follow three worked examples, see how to cancel repeated letters and learn where to restart the count each round.',
+      'Learn how to play FLAMES with two names. Print a free game sheet, follow the letter crossings and compare two ways of counting with a 60-count chart.',
     keywords: [
       'how FLAMES works',
       'FLAMES algorithm',

@@ -10,6 +10,7 @@ type GameMode = 'calculator' | 'manual_click' | 'manual_canvas';
 type InteractionArea = 'game' | 'result' | 'manual' | 'navigation' | 'other';
 type VitalRating = 'good' | 'needs-improvement' | 'poor';
 type Events = {
+  guide_download_click: { file_extension: 'pdf' | 'csv' };
   game_start: { game_mode: GameMode };
   game_complete: { game_mode: Exclude<GameMode, 'manual_canvas'> };
   game_result_view: { game_mode: 'calculator' };
