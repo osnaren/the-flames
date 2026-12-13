@@ -1,14 +1,14 @@
-import { CONTENT_UPDATED, HOME_FAQ, HOW_TO_STEPS, RESULT_MEANINGS, WORKED_EXAMPLES } from '@/lib/seo/content';
+import {
+  CONTENT_DATE_LABEL,
+  CONTENT_UPDATED,
+  HOME_FAQ,
+  HOW_TO_STEPS,
+  RESULT_MEANINGS,
+  WORKED_EXAMPLES,
+} from '@/lib/seo/content';
 import Link from 'next/link';
 
 const linkClass = 'text-primary font-medium underline underline-offset-4';
-const updatedLabel = new Date(`${CONTENT_UPDATED}T00:00:00Z`).toLocaleDateString('en-GB', {
-  day: 'numeric',
-  month: 'long',
-  year: 'numeric',
-  timeZone: 'UTC',
-});
-
 /**
  * The FLAMES guide under the calculator. Server-rendered, outside the game's
  * client boundary, so search engines and AI answer engines read it in the
@@ -37,7 +37,8 @@ export function SEOContent() {
           .
         </p>
         <p className="text-on-surface-variant text-xs">
-          Updated <time dateTime={CONTENT_UPDATED}>{updatedLabel}</time> · Written by the FLAMES Game team at osLabs
+          Updated <time dateTime={CONTENT_UPDATED}>{CONTENT_DATE_LABEL}</time> · Written by the FLAMES Game team at
+          osLabs
         </p>
       </header>
 
@@ -76,6 +77,11 @@ export function SEOContent() {
           ))}
         </ol>
         <p className="text-on-surface-variant text-sm leading-7">
+          <strong>Which letter do you count next?</strong> Start with F as one on the first round. Once you cross out a
+          letter, count the next surviving letter as one. If you cross out S, wrap around to the first letter still in
+          play. Keep the same number for every round.
+        </p>
+        <p className="text-on-surface-variant text-sm leading-7">
           See each step animated in our{' '}
           <Link href="/how-it-works" className={linkClass}>
             interactive guide to how FLAMES works
@@ -106,7 +112,13 @@ export function SEOContent() {
           ))}
         </div>
         <p className="text-on-surface-variant text-sm leading-7">
-          Yes, Romeo and Juliet come out as Enemies. Considering how their story went, FLAMES might be onto something.
+          <strong>Try the FLAMES game with repeated letters.</strong> Write BANANA and ANANYA. Cross out three pairs of
+          A and two pairs of N. Only B and Y remain, so count by twos. Cross out L, M, S, then A and F. That leaves E
+          for Enemies. You can check each pair yourself in{' '}
+          <Link href="/manual" className={linkClass}>
+            the paper-and-pencil game
+          </Link>
+          .
         </p>
       </section>
 

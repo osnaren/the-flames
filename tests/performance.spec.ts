@@ -383,3 +383,38 @@ test('skipping the count shows the result without opening the hero', async ({ pa
   await page.getByRole('button', { name: 'Reset', exact: true }).click();
   await expect(page.locator('#name1')).toBeEmpty();
 });
+
+test('draft validation survives edits and the result can be saved twice', async ({ page, browserName }) => {
+  test.skip(browserName !== 'chromium', 'Checks the PNG download fallback in Chromium.');
+  test.setTimeout(75000);
+  await page.addInitScript(() => {
+    localStorage.setItem('flames-analytics-consent', 'denied');
+    Object.defineProperty(navigator, 'canShare', { value: () => false });
+  });
+  await page.route('**/rest/v1/flames_matches*', (route) => route.fulfill({ status: 200, json: [] }));
+  await page.goto('/');
+  const first = page.locator('#name1');
+  const second = page.locator('#name2');
+  const submit = page.getByRole('button', { name: /Reveal Your FLAMES/ });
+  await first.fill('Rahul');
+  await second.fill('   ');
+  await expect(submit).toBeDisabled();
+  await second.fill('Priya');
+  await expect(submit).toBeEnabled();
+  await first.clear();
+  await expect(submit).toBeDisabled();
+  await first.pressSequentially('Rahul');
+  await first.press('Enter');
+  await expect(page.getByRole('region', { name: /FLAMES Result:.*Marriage/i })).toBeVisible({ timeout: 45000 });
+  const save = page.getByRole('button', { name: 'Save Image', exact: true });
+  for (let i = 0; i < 2; i++) {
+    const downloaded = page.waitForEvent('download');
+    await save.click();
+    const download = await downloaded;
+    expect(download.suggestedFilename()).toMatch(/\.png$/);
+    expect(await download.failure()).toBeNull();
+    await expect(save).toBeEnabled();
+  }
+  await page.getByRole('button', { name: 'Reset', exact: true }).click();
+  await expect(first).toBeEnabled();
+});

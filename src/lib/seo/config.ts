@@ -80,9 +80,9 @@ export const pagesSEO = {
     ogImage: 'https://cdn.osnaren.com/the-flames/v1/og/about-og.png',
   },
   howItWorks: {
-    title: 'How to Play FLAMES: Rules & Step-by-Step Guide',
+    title: 'How to Play the FLAMES Game With Names | Rules & Examples',
     description:
-      'Learn how to play FLAMES with two names: cross out common letters, count what is left and strike F-L-A-M-E-S until one letter remains. With examples.',
+      'Play FLAMES on paper with two names. Follow three worked examples, see how to cancel repeated letters and learn where to restart the count each round.',
     keywords: [
       'how FLAMES works',
       'FLAMES algorithm',
@@ -110,9 +110,9 @@ export const pagesSEO = {
     ogImage: 'https://cdn.osnaren.com/the-flames/v1/og/manual-og.png',
   },
   flamesMeaning: {
-    title: 'FLAMES Meaning & Full Form: What Each Letter Stands For',
+    title: 'FLAMES Game Meaning & Full Form | All 6 Results Explained',
     description:
-      'FLAMES stands for Friends, Love, Affection, Marriage, Enemies and Siblings. What each letter means, regional versions and how your result is chosen.',
+      'FLAMES stands for Friends, Love, Affection, Marriage, Enemies and Siblings. See how to read your result and compare the Filipino version.',
     keywords: [
       'FLAMES meaning',
       'FLAMES full form',

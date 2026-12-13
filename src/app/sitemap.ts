@@ -55,5 +55,6 @@ export default function sitemap(): MetadataRoute.Sitemap {
   // Content pages carry the real date the guide content last changed. The live
   // charts page gets no lastmod: a build timestamp would be a synthetic date.
   const lastModified = new Date(`${CONTENT_UPDATED}T00:00:00Z`);
-  return staticPages.map((page) => (page.url.endsWith('/charts') ? page : { ...page, lastModified }));
+  const guides = new Set([BASE_URL + '/', BASE_URL + '/how-it-works', BASE_URL + '/flames-meaning']);
+  return staticPages.map((page) => (guides.has(page.url) ? { ...page, lastModified } : page));
 }

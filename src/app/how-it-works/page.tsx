@@ -1,4 +1,5 @@
 import {
+  CONTENT_DATE_LABEL,
   CONTENT_UPDATED,
   generateBreadcrumbSchema,
   generatePageMetadata,
@@ -61,7 +62,13 @@ export default function Page() {
             ))}
           </ol>
           <div className="space-y-2">
-            <h3 className="text-on-surface font-semibold">Examples</h3>
+            <h3 className="text-on-surface font-semibold">How to count around FLAMES on paper</h3>
+            <p className="text-on-surface-variant text-sm leading-7">
+              Try Rahul and Priya. Cancel R and A to leave HUL and PIY. With six letters left, count F, L, A, M, E, S
+              and cross out S. On round two, count F, L, A, M, E, F. Cross out F and start the next round at L. Keep
+              counting to six even when there are fewer than six letters in the circle.
+            </p>
+            <h3 className="text-on-surface font-semibold">Three worked examples</h3>
             <ul className="text-on-surface-variant list-disc space-y-1 pl-5 text-sm leading-7">
               {WORKED_EXAMPLES.map((example) => (
                 <li key={example.names.join('-')}>
@@ -93,9 +100,9 @@ export default function Page() {
             </ul>
           </div>
           <p className="text-on-surface-variant text-sm leading-7">
-            Ready? Try it with any two names in the{' '}
+            Ready to play? Try the{' '}
             <Link href="/" className="text-primary font-medium underline underline-offset-4">
-              free FLAMES calculator
+              FLAMES game with two names
             </Link>
             , or see{' '}
             <Link href="/flames-meaning" className="text-primary font-medium underline underline-offset-4">
@@ -104,7 +111,7 @@ export default function Page() {
             .
           </p>
           <p className="text-on-surface-variant text-xs">
-            Updated <time dateTime={CONTENT_UPDATED}>21 November 2026</time> · FLAMES Game team, osLabs
+            Updated <time dateTime={CONTENT_UPDATED}>{CONTENT_DATE_LABEL}</time> · FLAMES Game team, osLabs
           </p>
         </div>
       </section>

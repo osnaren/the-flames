@@ -46,6 +46,7 @@ function ResultCardContainer({
   const { uiInteraction } = useGameIntegration();
   const resultCardRef = useRef<HTMLDivElement>(null);
   const [isSharePopoverOpen, setIsSharePopoverOpen] = useState(false);
+  const capturePending = useRef(false);
   const [isCapturing, setIsCapturing] = useState(false);
 
   const playHero = shouldAnimate && !skipHero;
@@ -129,11 +130,25 @@ function ResultCardContainer({
       return;
     }
 
+    if (capturePending.current) return;
+    capturePending.current = true;
+    const card = resultCardRef.current;
     setIsCapturing(true);
     toast.loading('Creating image...', { id: 'capture' });
 
     try {
-      const imageBlob = await captureResultCardAsImage(resultCardRef.current);
+      // Allow the busy state to paint before cloning and rasterizing the card,
+      // even when the canvas library is already cached.
+      await new Promise<void>((resolve) => requestAnimationFrame(() => setTimeout(resolve, 0)));
+      if (!card.isConnected) {
+        toast.dismiss('capture');
+        return;
+      }
+      const imageBlob = await captureResultCardAsImage(card);
+      if (!card.isConnected) {
+        toast.dismiss('capture');
+        return;
+      }
 
       if (!imageBlob) {
         toast.error('Failed to create image', { id: 'capture' });
@@ -164,6 +179,7 @@ function ResultCardContainer({
       uiInteraction('error');
       toast.error('Failed to create image. Try again.', { id: 'capture' });
     } finally {
+      capturePending.current = false;
       setIsCapturing(false);
     }
   }, [result, name1, name2, uiInteraction]);
@@ -211,18 +227,12 @@ function ResultCardContainer({
       {cardMounted && (
         <>
           {/* Result Card Display */}
-          <ResultCardDisplay
-            ref={resultCardRef}
-            result={result}
-            stage={stage}
-            name1={name1}
-            name2={name2}
-            className={isCapturing ? 'pointer-events-none' : ''}
-          />
+          <ResultCardDisplay ref={resultCardRef} result={result} stage={stage} name1={name1} name2={name2} />
 
           {/* Actions Dock */}
           <ResultActionsDock
             isVisible={isVisible}
+            isCapturing={isCapturing}
             onRetry={onRetry}
             onShare={handleShare}
             onShareAsImage={handleShareAsImage}

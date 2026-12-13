@@ -78,6 +78,14 @@ for (const route of routes) {
   new PerformanceObserver(l=>{for(const e of l.getEntries())globalThis.cwv.lcp.push({time:e.startTime,node:e.element?.outerHTML?.slice(0,220)});}).observe({type:'largest-contentful-paint',buffered:true});
  })()`,
   });
+  // Keep synthetic games out of analytics and the consent banner out of the tap path.
+  if (scenario === 'game') {
+    await ctx.addInitScript(() => {
+      globalThis.localStorage.setItem('flames-analytics-consent', 'denied');
+      if (globalThis.navigator.canShare)
+        Object.defineProperty(globalThis.navigator, 'canShare', { value: () => false });
+    });
+  }
   const page = await ctx.newPage();
   page.setDefaultTimeout(15000);
   const errors = [];
@@ -119,6 +127,17 @@ for (const route of routes) {
       revealToCardMs = Date.now() - revealStarted;
       await expect(page.getByRole('button', { name: 'Reset', exact: true })).toBeVisible({ timeout: 90000 });
       await page.waitForTimeout(4000);
+      // --save-twice=true exercises both a cold import and a cached canvas renderer.
+      if (process.env.CWV_SAVE_TWICE === 'true') {
+        for (let i = 0; i < 2; i++) {
+          const [download] = await Promise.all([
+            page.waitForEvent('download', { timeout: 30000 }),
+            activate(page.getByRole('button', { name: 'Save Image', exact: true })),
+          ]);
+          expect(await download.failure()).toBeNull();
+          await download.saveAs(`${dir}/${tag}-result-${i}.png`);
+        }
+      }
       await activate(page.getByRole('button', { name: 'Reset', exact: true }));
       await expect(page.locator('#name1')).toBeVisible();
     }

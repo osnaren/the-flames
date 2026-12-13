@@ -160,7 +160,10 @@ test('sitemap contains canonical public pages without synthetic update dates', a
   expect(xml).toContain('/flames-meaning</loc>');
   // lastmod is only the real content-edit date, never a build timestamp.
   const lastmods = [...xml.matchAll(/<lastmod>([^<]+)<\/lastmod>/g)].map((m) => m[1]);
-  expect(lastmods).toHaveLength(7);
+  expect(lastmods).toHaveLength(3);
+  for (const route of ['/', '/flames-meaning', '/how-it-works']) {
+    expect(xml.replace(/\s/g, '')).toContain(`<loc>https://theflames.app${route}</loc><lastmod>${CONTENT_UPDATED}`);
+  }
   for (const lastmod of lastmods) expect(lastmod.startsWith(CONTENT_UPDATED)).toBe(true);
   expect(xml).toMatch(/\/charts<\/loc>\s*<changefreq>/);
   expect(xml).not.toContain('/share');

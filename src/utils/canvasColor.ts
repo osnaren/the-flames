@@ -81,6 +81,10 @@ export function prepareForCapture(
   const cardBg = clonedElement.querySelector('[data-capture-target="card-bg"]') as HTMLElement | null;
   if (cardBg) {
     cardBg.style.backdropFilter = 'none';
+    // Exported cards always use a dark surface, even in the light theme.
+    cardBg.querySelectorAll<HTMLElement>('.text-gray-700, blockquote, #watermark').forEach((text) => {
+      text.style.color = '#f1f5f9';
+    });
     // Make background slightly more opaque since we lost the blur
     // This preserves legibility against the background
     cardBg.style.backgroundColor = 'rgba(20, 20, 20, 0.85)';

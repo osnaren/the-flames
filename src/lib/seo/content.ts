@@ -4,7 +4,13 @@
  */
 
 /** Bump when the guide content changes; surfaces as dateModified. */
-export const CONTENT_UPDATED = '2026-11-21';
+export const CONTENT_UPDATED = '2026-12-13';
+export const CONTENT_DATE_LABEL = new Date(CONTENT_UPDATED).toLocaleDateString('en-GB', {
+  day: 'numeric',
+  month: 'long',
+  year: 'numeric',
+  timeZone: 'UTC',
+});
 export const CONTENT_PUBLISHED = '2025-06-18';
 
 export interface FaqEntry {

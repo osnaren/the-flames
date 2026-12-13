@@ -5,7 +5,7 @@ import { usePreferencesStore } from '@/store/usePreferencesStore';
 import { validateFlamesInput, validateName } from '@/utils/validation';
 import { motion } from 'framer-motion';
 import { Heart } from 'lucide-react';
-import { memo, useCallback, useMemo, useState } from 'react';
+import { memo, useCallback, useRef, useState } from 'react';
 import type { GameStage } from '../../types';
 
 interface InputFormProps {
@@ -31,9 +31,11 @@ function InputFormComponent({
   shouldAnimate,
   isProcessing = false,
 }: InputFormProps) {
-  // Draft changes stay local while the surrounding game and layout are mounted.
-  const [name1, setName1] = useState(initialName1);
-  const [name2, setName2] = useState(initialName2);
+  // Native inputs own the draft. Only render when button or decoration state changes.
+  const first = useRef<HTMLInputElement>(null);
+  const second = useRef<HTMLInputElement>(null);
+  const [bothFilled, setBothFilled] = useState(Boolean(initialName1.trim() && initialName2.trim()));
+  const [bothStarted, setBothStarted] = useState(Boolean(initialName1 && initialName2));
   const [errors, setErrors] = useState<FormErrors>({});
   const [focusedField, setFocusedField] = useState<'name1' | 'name2' | null>(null);
   const { formSubmit, sound } = useGameIntegration();
@@ -44,64 +46,30 @@ function InputFormComponent({
   const animateDecorations = shouldAnimate && !compactDevice;
   const SubmitButton = compactDevice ? 'button' : motion.button;
 
-  // Individual field validation
-  const validateField = useCallback((fieldName: 'name1' | 'name2', value: string) => {
-    if (!value.trim()) {
-      setErrors((prev) => ({ ...prev, [fieldName]: undefined }));
-      return;
-    }
-
-    const result = validateName(value);
-    if (!result.isValid) {
-      setErrors((prev) => ({ ...prev, [fieldName]: result.errors }));
-    } else {
-      setErrors((prev) => ({ ...prev, [fieldName]: undefined }));
-    }
+  const handleChange = useCallback((event: React.ChangeEvent<HTMLInputElement>) => {
+    const field = event.currentTarget === first.current ? 'name1' : 'name2';
+    const a = first.current?.value ?? '';
+    const b = second.current?.value ?? '';
+    setBothStarted(Boolean(a && b));
+    setBothFilled(Boolean(a.trim() && b.trim()));
+    setErrors((prev) => (prev[field] || prev.general ? { ...prev, [field]: undefined, general: undefined } : prev));
   }, []);
 
-  // Cross-field validation
-  const validateCrossFields = useCallback(() => {
-    if (!name1.trim() || !name2.trim()) {
-      setErrors((prev) => ({ ...prev, general: undefined }));
-      return;
-    }
-
-    const result = validateFlamesInput(name1, name2);
-    if (result.errors.general?.length) {
-      setErrors((prev) => ({ ...prev, general: result.errors.general }));
-    } else {
-      setErrors((prev) => ({ ...prev, general: undefined }));
-    }
-  }, [name1, name2]);
-
-  // Input handlers
-  const handleName1Change = useCallback((e: React.ChangeEvent<HTMLInputElement>) => {
-    setName1(e.target.value);
-    setErrors((prev) => (prev.name1 || prev.general ? { ...prev, name1: undefined, general: undefined } : prev));
+  const handleBlur = useCallback((field: 'name1' | 'name2') => {
+    setFocusedField(null);
+    const a = first.current?.value ?? '';
+    const b = second.current?.value ?? '';
+    const value = field === 'name1' ? a : b;
+    const validation = value.trim() ? validateName(value) : null;
+    const errors = validation && !validation.isValid ? validation.errors : undefined;
+    const general = a.trim() && b.trim() ? validateFlamesInput(a, b).errors.general : undefined;
+    setErrors((prev) => {
+      if (!prev[field] && !prev.general && !errors?.length && !general?.length) return prev;
+      return { ...prev, [field]: errors, general };
+    });
   }, []);
 
-  const handleName2Change = useCallback((e: React.ChangeEvent<HTMLInputElement>) => {
-    setName2(e.target.value);
-    setErrors((prev) => (prev.name2 || prev.general ? { ...prev, name2: undefined, general: undefined } : prev));
-  }, []);
-
-  const handleBlur = useCallback(
-    (field: 'name1' | 'name2') => {
-      setFocusedField(null);
-      const value = field === 'name1' ? name1 : name2;
-      validateField(field, value);
-      if (name1.trim() && name2.trim()) {
-        setTimeout(() => validateCrossFields(), 50);
-      }
-    },
-    [name1, name2, validateField, validateCrossFields]
-  );
-
-  // Form validation state
-  const isFormValid = useMemo(() => {
-    const hasErrors = Boolean(errors.name1?.length || errors.name2?.length || errors.general?.length);
-    return name1.trim() && name2.trim() && !hasErrors;
-  }, [name1, name2, errors]);
+  const isFormValid = bothFilled && !errors.name1?.length && !errors.name2?.length && !errors.general?.length;
 
   // Form submission
   const handleSubmit = useCallback(
@@ -109,6 +77,8 @@ function InputFormComponent({
       e.preventDefault();
       if (isBusy) return;
 
+      const name1 = first.current?.value ?? '';
+      const name2 = second.current?.value ?? '';
       startSubmitTransition(() => {
         const validation = validateFlamesInput(name1, name2);
         setErrors(validation.errors);
@@ -117,7 +87,7 @@ function InputFormComponent({
         onSubmit(name1, name2);
       });
     },
-    [onSubmit, isBusy, name1, name2, formSubmit, startSubmitTransition]
+    [onSubmit, isBusy, formSubmit, startSubmitTransition]
   );
 
   return (
@@ -208,8 +178,9 @@ function InputFormComponent({
                 <input
                   id="name1"
                   type="text"
-                  value={name1}
-                  onChange={handleName1Change}
+                  ref={first}
+                  defaultValue={initialName1}
+                  onChange={handleChange}
                   onFocus={() => {
                     sound.playSound('pop');
                     if (animateDecorations) setFocusedField('name1');
@@ -256,7 +227,7 @@ function InputFormComponent({
               <div className="h-px flex-1 bg-linear-to-r from-transparent via-gray-300 to-transparent dark:via-gray-600" />
               <span
                 aria-hidden="true"
-                className={`mx-4 inline-block text-2xl transition-transform duration-300 ${shouldAnimate && name1 && name2 ? 'motion-pulse' : ''}`}
+                className={`mx-4 inline-block text-2xl transition-transform duration-300 ${shouldAnimate && bothStarted ? 'motion-pulse' : ''}`}
                 style={{ '--pulse-scale': '1.22', '--pulse-duration': '1s' } as React.CSSProperties}
               >
                 💕
@@ -273,8 +244,9 @@ function InputFormComponent({
                 <input
                   id="name2"
                   type="text"
-                  value={name2}
-                  onChange={handleName2Change}
+                  ref={second}
+                  defaultValue={initialName2}
+                  onChange={handleChange}
                   onFocus={() => {
                     sound.playSound('pop');
                     if (animateDecorations) setFocusedField('name2');

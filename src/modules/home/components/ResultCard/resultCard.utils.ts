@@ -14,6 +14,13 @@ export async function captureResultCardAsImage(element: HTMLElement): Promise<Bl
   try {
     return await captureElementAsBlob(element, {
       ...DEFAULT_CAPTURE_OPTIONS,
+      // Keep the card, its layout ancestors and document styles. Skip unrelated
+      // branches such as the background canvas, guide and floating controls.
+      ignoreElements: (node) =>
+        document.body.contains(node) &&
+        !node.matches('style, link') &&
+        !node.contains(element) &&
+        !element.contains(node),
       backgroundColor: '#1a1a2e', // Dark background for better appearance
       onclone: (_clonedDoc, clonedElement) => {
         prepareForCapture(clonedElement, {

@@ -30,6 +30,7 @@ export {
 
 // Long-form content shared by pages and JSON-LD
 export {
+  CONTENT_DATE_LABEL,
   CONTENT_PUBLISHED,
   CONTENT_UPDATED,
   HOME_FAQ,

@@ -1,4 +1,5 @@
 import {
+  CONTENT_DATE_LABEL,
   CONTENT_PUBLISHED,
   CONTENT_UPDATED,
   faqPageSchema,
@@ -165,11 +166,12 @@ export default function FlamesMeaningPage() {
           <strong className="text-on-surface">
             FLAMES stands for Friends, Love, Affection, Marriage, Enemies and Siblings.
           </strong>{' '}
-          Each letter is a possible result of the FLAMES name game. Here is what every letter means, how the names
-          change around the world, and how your letter is picked.
+          The last letter left in the game gives your result. For example, if you finish on A, the result here is
+          Affection. In the Filipino version, A can mean Anger. Check which rules your friends used before comparing
+          results.
         </p>
         <p className="text-on-surface-variant text-xs">
-          Updated <time dateTime={CONTENT_UPDATED}>21 November 2026</time> · FLAMES Game team, osLabs
+          Updated <time dateTime={CONTENT_UPDATED}>{CONTENT_DATE_LABEL}</time> · FLAMES Game team, osLabs
         </p>
       </header>
 
@@ -289,7 +291,7 @@ export default function FlamesMeaningPage() {
           className="inline-flex items-center gap-2 rounded-xl bg-white px-5 py-2.5 text-sm font-semibold text-rose-600 shadow-md transition-transform hover:-translate-y-0.5"
         >
           <Flame className="h-4 w-4" aria-hidden="true" />
-          Open the FLAMES calculator
+          Play the FLAMES game
           <ArrowRight className="h-4 w-4" aria-hidden="true" />
         </Link>
       </aside>

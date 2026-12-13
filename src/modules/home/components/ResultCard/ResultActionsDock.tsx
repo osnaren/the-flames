@@ -16,6 +16,7 @@ interface ResultActionsDockProps {
   onNavigateToManual?: () => void;
   onNavigateToStats?: () => void;
   isVisible: boolean;
+  isCapturing: boolean;
   className?: string;
 }
 
@@ -123,6 +124,7 @@ function ResultActionsDock({
   onNavigateToManual: _onNavigateToManual, // Future feature - currently commented out in UI
   onNavigateToStats,
   isVisible,
+  isCapturing,
   className,
 }: ResultActionsDockProps) {
   const { shouldAnimate } = useAnimationPreferences();
@@ -199,6 +201,8 @@ function ResultActionsDock({
       <DockButton
         icon={ImageDown}
         label="Save Image"
+        isBusy={isCapturing}
+        pendingLabel="Saving…"
         onClick={handleShareAsImage}
         variant="success"
         delay={0.1}
